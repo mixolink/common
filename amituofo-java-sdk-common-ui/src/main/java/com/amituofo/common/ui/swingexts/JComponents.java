@@ -30,8 +30,10 @@ public enum JComponents {
 	private final String componentName;
 	private String[] fontKeyNames;
 
-	// 获取系统字体
-	private static Set<String> InstalledFonts = new HashSet<>(Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
+	// Enumerate installed fonts only when a preferred font actually needs resolving.
+	private static class InstalledFontsHolder {
+		private static final Set<String> NAMES = new HashSet<>(Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()));
+	}
 	private static final String MULTILINGUAL_TEST_TEXT = "Aa09äöüßéñçРусский简体中文繁體中文空日本語한국어";
 
 	JComponents(String componentName, String... fontKeyNames) {
@@ -136,7 +138,7 @@ public enum JComponents {
 //		String testText = getTestText(targetLocale);
 
 		for (String name : candidates) {
-			if (InstalledFonts.contains(name)) {
+			if (InstalledFontsHolder.NAMES.contains(name)) {
 				Font font;
 //				if (SystemUtils.isPosixSystem() && (name.contains("Mono CJK") || name.contains("Noto Sans CJK"))) {
 //					font = new Font(name, Font.BOLD, size);
