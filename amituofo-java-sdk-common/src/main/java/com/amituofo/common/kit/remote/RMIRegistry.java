@@ -12,9 +12,8 @@ import com.amituofo.common.util.StringUtils;
 import com.amituofo.common.util.ValidUtils;
 
 public class RMIRegistry {
-	public static final int DEFAULT_REGISTRY_PORT = 1099;
 
-	private int port = DEFAULT_REGISTRY_PORT;
+	private int port = RMIHost.DEFAULT_REGISTRY_PORT;
 	private String host = null;
 
 	private Registry registry = null;
@@ -26,7 +25,7 @@ public class RMIRegistry {
 	public RMIRegistry(int port) {
 		super();
 		if (port <= 0) {
-			port = DEFAULT_REGISTRY_PORT;
+			port = RMIHost.DEFAULT_REGISTRY_PORT;
 		} else {
 			this.port = port;
 		}
@@ -101,7 +100,7 @@ public class RMIRegistry {
 		}
 
 		if (notexist) {
-			return createRegistry();
+			throw new RemoteException("Registry " + connhost + ":" + port + " not found!");
 		} else {
 			if (StringUtils.isNotEmpty(host)) {
 				registry = LocateRegistry.getRegistry(host, port);
@@ -112,13 +111,6 @@ public class RMIRegistry {
 
 		return registry;
 	}
-
-//	public static void main(String[] args) throws RemoteException {
-//		Registry r = LocateRegistry.createRegistry(1234);
-//		System.out.println(r);
-//		r = LocateRegistry.getRegistry(1233);
-//		System.out.println(r);
-//	}
 
 	public void unbindAll() {
 		if (registry == null) {
@@ -140,14 +132,5 @@ public class RMIRegistry {
 			e1.printStackTrace();
 		}
 
-	}
-
-	private  Registry createRegistry() throws RemoteException {
-		if (StringUtils.isNotEmpty(host)) {
-			System.setProperty("java.rmi.server.hostname", host);
-		}
-
-		registry = LocateRegistry.createRegistry(port);
-		return registry;
 	}
 }

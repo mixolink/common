@@ -5,14 +5,13 @@ import java.rmi.AlreadyBoundException;
 import java.rmi.NotBoundException;
 import java.rmi.Remote;
 import java.rmi.RemoteException;
-import java.rmi.registry.LocateRegistry;
 
 import com.amituofo.common.kit.remote.RMIRegistry;
 
-public class LocalRMIRegistry {
-	private static RMIRegistry instance = null;
+public class SingleRMIRegistry {
+	private static RMIRegistry instance = new RMIRegistry();
 
-	public LocalRMIRegistry() {
+	public SingleRMIRegistry() {
 	}
 
 	public static RMIRegistry getInstance() {
