@@ -90,26 +90,43 @@ public class RMIRegistry {
 			return registry;
 		}
 
-		boolean notexist = true;
-		String connhost = StringUtils.isEmpty(host) ? "localhost" : host;
-		try {
-			ValidUtils.invalidHostConnection(connhost, port, 5000);
-			notexist = false;
-		} catch (Exception e) {
-			notexist = true;
-		}
+		String connhost = toHost(host);
 
-		if (notexist) {
-			throw new RemoteException("Registry " + connhost + ":" + port + " not found!");
-		} else {
-			if (StringUtils.isNotEmpty(host)) {
-				registry = LocateRegistry.getRegistry(host, port);
-			} else {
-				registry = LocateRegistry.getRegistry(host);
+		if (StringUtils.isNotEmpty(host)) {
+			boolean notexist = true;
+			try {
+				ValidUtils.invalidHostConnection(connhost, port, 5000);
+				notexist = false;
+			} catch (Exception e) {
+				notexist = true;
 			}
+
+			if (notexist) {
+				throw new RemoteException("Registry " + connhost + ":" + port + " not found!");
+			}
+
+			registry = LocateRegistry.getRegistry(host, port);
+		} else {
+			registry = LocateRegistry.getRegistry(port);
 		}
 
 		return registry;
+	}
+
+	private String toHost(String host) {
+		if (StringUtils.isEmpty(host)) {
+			return "";// "127.0.0.1";
+		}
+
+		if ("0.0.0.0".equals(host)) {
+			return "";// "127.0.0.1";
+		}
+
+		if ("localhost".equalsIgnoreCase(host)) {
+			return "";// "127.0.0.1";
+		}
+
+		return host;
 	}
 
 	public void unbindAll() {

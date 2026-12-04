@@ -13,13 +13,17 @@ public class RMIHost {
 
 	private static RMIHost instance = null;
 
-	private RMIHost(int port) throws RemoteException {
-		createRegistry(port);
+	private RMIHost(boolean isLocalhost, int port) throws RemoteException {
+		createRegistry(isLocalhost, port);
 	}
 
 	public static RMIHost create(int port) throws RemoteException {
+		return create(false, port);
+	}
+
+	public static RMIHost create(boolean isLocalhost, int port) throws RemoteException {
 		if (instance == null) {
-			instance = new RMIHost(port);
+			instance = new RMIHost(isLocalhost, port);
 		}
 		return instance;
 	}
@@ -31,7 +35,7 @@ public class RMIHost {
 		}
 	}
 
-	private Registry createRegistry(int port) throws RemoteException {
+	private Registry createRegistry(boolean isLocalhost, int port) throws RemoteException {
 //		if (StringUtils.isNotEmpty(host)) {
 //			System.setProperty("java.rmi.server.hostname", host);
 //		}
@@ -40,7 +44,18 @@ public class RMIHost {
 			port = DEFAULT_REGISTRY_PORT;
 		}
 
-		registry = LocateRegistry.createRegistry(port);
+		if (isLocalhost) {
+			// 1. 设置系统主机名属性
+			System.setProperty("java.rmi.server.hostname", "127.0.0.1");
+			LocalRMIServerSocketFactory localFactory = new LocalRMIServerSocketFactory();
+
+			// 2. 限制 Registry 仅监听 127.0.0.1
+			// 注意：客户端工厂传 null 即可（默认即使用标准的 Socket 连接）
+			registry = LocateRegistry.createRegistry(port, null, localFactory);
+		} else {
+			registry = LocateRegistry.createRegistry(port);
+		}
+
 		return registry;
 	}
 
