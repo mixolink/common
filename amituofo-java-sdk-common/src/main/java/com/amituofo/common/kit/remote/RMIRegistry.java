@@ -13,7 +13,7 @@ import com.amituofo.common.util.ValidUtils;
 
 public class RMIRegistry {
 
-	private int port = RMIHost.DEFAULT_REGISTRY_PORT;
+	private int port = RMIHosts.DEFAULT_REGISTRY_PORT;
 	private String host = null;
 
 	private Registry registry = null;
@@ -25,7 +25,7 @@ public class RMIRegistry {
 	public RMIRegistry(int port) {
 		super();
 		if (port <= 0) {
-			port = RMIHost.DEFAULT_REGISTRY_PORT;
+			port = RMIHosts.DEFAULT_REGISTRY_PORT;
 		} else {
 			this.port = port;
 		}
