@@ -8,15 +8,14 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import com.amituofo.common.api.Callback;
 import com.amituofo.common.api.Destroyable;
-import com.amituofo.common.define.Constants;
 import com.amituofo.common.ui.action.CardAction;
 import com.amituofo.common.ui.action.DestroyAction;
 import com.amituofo.common.ui.lang.CardComponent;
@@ -66,16 +65,8 @@ public class JECardContainerPanel<C extends JComponent, D> extends JEPanel {
 		CardComponent<C, D> cd = new CardComponent<C, D>(name, comp, data);
 		synchronized (components) {
 			components.put(name, cd);
-
-//			if (components.size() == 1) {
-//				switchTo(name);
-//			}
 		}
 	}
-
-//	public void add(Component comp, String constraints) {
-//		addComponent(constraints, (C) comp, null);
-//	}
 
 	@Override
 	public void destroy() {
@@ -141,8 +132,8 @@ public class JECardContainerPanel<C extends JComponent, D> extends JEPanel {
 					super.removeAll();
 				}
 				super.add(nextPanel, BorderLayout.CENTER);
-				super.revalidate();
-				super.repaint();
+//				super.revalidate();
+//				super.repaint();
 
 				topDataComponent = nextComponent;
 
@@ -155,7 +146,8 @@ public class JECardContainerPanel<C extends JComponent, D> extends JEPanel {
 					callback.callback(nextComponent);
 				}
 				setIgnoreRepaint(false);
-				repaint(); // 最终确认绘制
+				super.revalidate();
+				super.repaint();
 			}
 		}
 	}
@@ -323,11 +315,7 @@ public class JECardContainerPanel<C extends JComponent, D> extends JEPanel {
 		}
 
 		// 确保目标面板的大小正确
-//		layeredPane.setBounds(0, 0, 1794, 1289);
-//		nextPanel.setBounds(0, 0, 1794, 1289);
-//		System.out.println(this.getSize());
-//		System.out.println(layeredPane.getSize());
-//		nextPanel.setSize(layeredPane.getSize());
+		nextPanel.setSize(layeredPane.getSize());
 		// 将真正的面板放到最底层 (Default Layer)，动画完成后它就露出来了
 		layeredPane.add(nextPanel, JLayeredPane.DEFAULT_LAYER);
 		super.revalidate();
