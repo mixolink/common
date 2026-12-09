@@ -12,6 +12,8 @@ import com.amituofo.common.ex.InvalidConfigException;
 import com.amituofo.common.ex.ParseException;
 import com.amituofo.common.ex.TestException;
 import com.amituofo.common.ex.UnsupportedException;
+import com.amituofo.common.kit.interrupt.Interrupter;
+import com.amituofo.common.type.OpenResult;
 import com.amituofo.common.util.FileUtils;
 import com.amituofo.common.util.URLUtils;
 
@@ -59,7 +61,11 @@ public interface ConfigKeeper<CONFIG extends Config> extends Closeable {
 
 	int count() throws IOException;
 
-	void test(CONFIG conf) throws TestException;
+	OpenResult test(CONFIG conf, Interrupter interrupter) throws TestException;
+	
+	default OpenResult test(CONFIG conf) throws TestException {
+		return test(conf, null);
+	}
 
 	public static Config parse(File configFile, Class<? extends Config> cls) throws IOException, InstantiationException, IllegalAccessException {
 		String config = FileUtils.fileToString(configFile, "utf-8");

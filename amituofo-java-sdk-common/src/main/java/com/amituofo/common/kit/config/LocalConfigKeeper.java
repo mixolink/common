@@ -10,7 +10,8 @@ import java.util.Map;
 
 import com.amituofo.common.ex.ParseException;
 import com.amituofo.common.ex.TestException;
-import com.amituofo.common.ex.TwoFactorAuthRequiredException;
+import com.amituofo.common.kit.interrupt.Interrupter;
+import com.amituofo.common.type.OpenResult;
 import com.amituofo.common.util.FileUtils;
 
 public class LocalConfigKeeper<CONFIG extends Config> extends ConfigKeeperBase<CONFIG> {
@@ -237,7 +238,8 @@ public class LocalConfigKeeper<CONFIG extends Config> extends ConfigKeeperBase<C
 	}
 
 	@Override
-	public void test(CONFIG conf) throws TestException {
+	public OpenResult test(CONFIG conf, Interrupter interrupter) throws TestException {
+		return OpenResult.OK;
 	}
 
 	@Override
