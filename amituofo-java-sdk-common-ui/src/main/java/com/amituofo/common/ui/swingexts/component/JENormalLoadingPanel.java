@@ -10,7 +10,7 @@ import javax.swing.UIManager;
 import com.amituofo.common.ui.util.UIUtils;
 
 public class JENormalLoadingPanel extends JPanel {
-	JProgressBar progressBar = new JProgressBar();
+	JProgressBar progressBar = new JEModernProgressBar();
 
 	public JENormalLoadingPanel() {
 		setLayout(new BorderLayout(0, 0));
