@@ -92,7 +92,7 @@ public class TimelinessMap<T> {
 	public T remove(String key) {
 		TimelinessValue<T> v;
 		synchronized (valueMap) {
-			v = valueMap.get(key);
+			v = valueMap.remove(key);
 		}
 
 		if (v == null) {
