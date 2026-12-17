@@ -3,6 +3,7 @@ package com.amituofo.common.ui.swingexts.dialog;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.awt.Image;
@@ -22,6 +23,8 @@ import javax.swing.JSeparator;
 import javax.swing.border.EmptyBorder;
 
 import com.amituofo.common.resource.IconResource;
+import com.amituofo.common.ui.swingexts.component.FlatActionButton;
+import com.amituofo.common.ui.swingexts.component.FlatActionButton.Variant;
 import com.amituofo.common.ui.util.UIUtils;
 
 public class SimpleDialog {
@@ -106,12 +109,12 @@ public class SimpleDialog {
 		// }
 
 		JPanel buttonPane = new JPanel();
-		buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT));
+		buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 6));
 		// toolPane.add(buttonPane, BorderLayout.EAST);
 
 		if (option.isWithOKButton()) {
-			JButton okButton = new JButton("   OK   ");
-			okButton.setIcon(IconResource.ICON_OK_16x16);
+			FlatActionButton okButton = new FlatActionButton("OK", IconResource.ICON_OK_16x16, Variant.PRIMARY);
+			okButton.setPreferredSize(new Dimension(96, 28));
 			okButton.addActionListener(new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
@@ -127,8 +130,8 @@ public class SimpleDialog {
 		}
 
 		if (option.isWithCancelButton()) {
-			JButton cancelButton = new JButton("Cancel");
-			cancelButton.setIcon(IconResource.ICON_CANCEL_16x16);
+			FlatActionButton cancelButton = new FlatActionButton("Cancel", IconResource.ICON_CANCEL_16x16, Variant.DEFAULT);
+			cancelButton.setPreferredSize(new Dimension(96, 28));
 			cancelButton.addActionListener(new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
