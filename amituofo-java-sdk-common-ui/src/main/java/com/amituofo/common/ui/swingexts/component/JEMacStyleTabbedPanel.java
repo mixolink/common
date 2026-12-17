@@ -1,8 +1,8 @@
 package com.amituofo.common.ui.swingexts.component;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Cursor;
 import java.awt.FlowLayout;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -218,38 +218,25 @@ public class JEMacStyleTabbedPanel extends JPanel {
     }
     
     // =======================================================================
-    // 核心定制类：MacStyleToggleButton (保持不变)
+    // 核心定制类：MacStyleToggleButton
     // =======================================================================
     private static class MacStyleToggleButton extends JToggleButton {
-        // ... (省略 MacStyleToggleButton 的实现，因为它与上个版本完全相同) ...
-        private static final Color SELECTED_BG_COLOR;
-        private static final Color HOVER_BG_COLOR;
-        private static final int ARC = 8; 
-        private final Font normalFont;
-        private final Color normalForeground;
-
-        static {
-            Color highlight = UIManager.getColor("Button.select");
-            if (highlight == null) { highlight = new Color(0, 122, 255); }
-            SELECTED_BG_COLOR = new Color(highlight.getRed(), highlight.getGreen(), highlight.getBlue(), 30);
-            
-            Color hover = UIManager.getColor("Button.focus");
-            if (hover == null) { hover = new Color(150, 150, 150); }
-            HOVER_BG_COLOR = new Color(hover.getRed(), hover.getGreen(), hover.getBlue(), 30);
-        }
+        private static final int ARC = 12;
 
         public MacStyleToggleButton(String text, Icon icon) {
             super(text, icon);
 
-            this.normalFont = getFont();
-            this.normalForeground = getForeground();
-            
             setHorizontalTextPosition(SwingConstants.CENTER);
             setVerticalTextPosition(SwingConstants.BOTTOM);
-            
-            setBorder(BorderFactory.createEmptyBorder(BUTTON_MARGIN_V, BUTTON_MARGIN_H, BUTTON_MARGIN_V, BUTTON_MARGIN_H)); 
-            setFocusPainted(false); 
-            
+
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setRolloverEnabled(true);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            setBorder(BorderFactory.createEmptyBorder(BUTTON_MARGIN_V, BUTTON_MARGIN_H, BUTTON_MARGIN_V, BUTTON_MARGIN_H));
+
             addMouseListener(new java.awt.event.MouseAdapter() {
                 @Override
                 public void mouseEntered(java.awt.event.MouseEvent evt) { repaint(); }
@@ -260,44 +247,62 @@ public class JEMacStyleTabbedPanel extends JPanel {
             addChangeListener(new ChangeListener() {
                 @Override
                 public void stateChanged(ChangeEvent e) {
-                    if (isSelected()) {
-//                        setFont(normalFont.deriveFont(Font.BOLD));
-                        setForeground(Color.GRAY);
-                    } else {
-//                        setFont(normalFont);
-                        setForeground(normalForeground);
-                    }
+                    updateForegroundColor();
                 }
             });
 
+            updateForegroundColor();
+        }
+
+        private void updateForegroundColor() {
             if (isSelected()) {
-                setFont(normalFont.deriveFont(Font.BOLD));
-                setForeground(Color.WHITE);
+                setForeground(Color.GRAY);
+            } else {
+                setForeground(UIManager.getColor("Label.foreground"));
             }
+        }
+
+        @Override
+        public void updateUI() {
+            super.updateUI();
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            updateForegroundColor();
         }
 
         @Override
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            try {
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-            int w = getWidth();
-            int h = getHeight();
+                int w = getWidth();
+                int h = getHeight();
+                Color accent = UIManager.getColor("Component.accentColor");
+                if (accent == null) {
+                    accent = new Color(0, 122, 255);
+                }
 
-            if (isSelected() || getModel().isPressed()) {
-                g2.setColor(SELECTED_BG_COLOR);
-                g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, ARC, ARC));
-            } else if (getModel().isRollover()) {
-                g2.setColor(HOVER_BG_COLOR);
-                g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, ARC, ARC));
+                Color bg = null;
+                if (getModel().isPressed()) {
+                    bg = new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 56);
+                } else if (isSelected()) {
+                    bg = new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 42);
+                } else if (getModel().isRollover()) {
+                    bg = new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 28);
+                }
+
+                if (bg != null && w > 4 && h > 4) {
+                    g2.setColor(bg);
+                    g2.fill(new RoundRectangle2D.Double(2, 2, w - 4, h - 4, ARC, ARC));
+                }
+            } finally {
+                g2.dispose();
             }
-
-            g2.dispose();
             super.paintComponent(g);
         }
-        
-        @Override
-        public Color getBackground() { return new Color(0, 0, 0, 0); }
     }
 
     // =======================================================================
