@@ -36,7 +36,7 @@ public class RecordModel<ITEM> {
 	public void destroy() {
 		autoFireRecordsBatchInserted = autoFireRecordsInserted = autoFireRecordsDeleted = autoFireRecordsUpdated = false;
 
-		recordUpdatedListener.clear();
+		recordInsertedListener.clear();
 		recordDeletedListener.clear();
 		recordUpdatedListener.clear();
 

@@ -8,6 +8,7 @@ import java.util.List;
 
 import javax.swing.JTable;
 import javax.swing.UIManager;
+import javax.swing.event.TableModelEvent;
 import javax.swing.table.TableCellEditor;
 import javax.swing.table.TableCellRenderer;
 import javax.swing.table.TableColumn;
@@ -318,6 +319,12 @@ public class JECustomTable<T extends CustomTableModel<ITEM>, ITEM> extends JTabl
 
 	private void disableDefaultSorter() {
 		this.setRowSorter(null);
+	}
+
+	@Override
+	public void tableChanged(TableModelEvent e) {
+		lastSelectedRows = null;
+		super.tableChanged(e);
 	}
 
 	@Override

@@ -5,11 +5,15 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Image;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.Transparency;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 
 import javax.swing.Icon;
+import javax.swing.ImageIcon;
 import javax.swing.UIManager;
 
 /**
@@ -101,19 +105,23 @@ public class FramedThumbIcon implements Icon {
 			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
 			g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
 
-			Color panelBg = UIManager.getColor("Panel.background");
-			if (panelBg == null) {
-				panelBg = new Color(0xF2F2F2);
-			}
-			boolean dark = isDark(panelBg);
+			boolean opaque = isOpaque(delegate);
+			boolean dark = false;
+			if (opaque) {
+				Color panelBg = UIManager.getColor("Panel.background");
+				if (panelBg == null) {
+					panelBg = new Color(0xF2F2F2);
+				}
+				dark = isDark(panelBg);
 
-			// 1. Soft diffused ambient drop shadow
-			g2.setColor(dark ? new Color(0, 0, 0, 26) : new Color(0, 0, 0, 10));
-			g2.fill(new RoundRectangle2D.Float(imgX - 1f, imgY + 2.5f, iw + 2f, ih + 1f, IMAGE_ARC + 2f, IMAGE_ARC + 2f));
-			g2.setColor(dark ? new Color(0, 0, 0, 42) : new Color(0, 0, 0, 16));
-			g2.fill(new RoundRectangle2D.Float(imgX - 0.25f, imgY + 1.5f, iw + 0.5f, ih + 0.25f, IMAGE_ARC + 0.5f, IMAGE_ARC + 0.5f));
-			g2.setColor(dark ? new Color(0, 0, 0, 52) : new Color(0, 0, 0, 18));
-			g2.fill(new RoundRectangle2D.Float(imgX, imgY + 0.75f, iw, ih, IMAGE_ARC, IMAGE_ARC));
+				// 1. Soft diffused ambient drop shadow (opaque images only; transparent images would let it bleed through)
+				g2.setColor(dark ? new Color(0, 0, 0, 26) : new Color(0, 0, 0, 10));
+				g2.fill(new RoundRectangle2D.Float(imgX - 1f, imgY + 2.5f, iw + 2f, ih + 1f, IMAGE_ARC + 2f, IMAGE_ARC + 2f));
+				g2.setColor(dark ? new Color(0, 0, 0, 42) : new Color(0, 0, 0, 16));
+				g2.fill(new RoundRectangle2D.Float(imgX - 0.25f, imgY + 1.5f, iw + 0.5f, ih + 0.25f, IMAGE_ARC + 0.5f, IMAGE_ARC + 0.5f));
+				g2.setColor(dark ? new Color(0, 0, 0, 52) : new Color(0, 0, 0, 18));
+				g2.fill(new RoundRectangle2D.Float(imgX, imgY + 0.75f, iw, ih, IMAGE_ARC, IMAGE_ARC));
+			}
 
 			// 2. Thumbnail image clipped to clean rounded corners
 			Shape oldClip = g2.getClip();
@@ -121,11 +129,13 @@ public class FramedThumbIcon implements Icon {
 			delegate.paintIcon(c, g2, imgX, imgY);
 			g2.setClip(oldClip);
 
-			// 3. Subtle 1px inset hairline for crisp edge separation on both light & dark images
-			Color hairline = dark ? new Color(255, 255, 255, 32) : new Color(0, 0, 0, 24);
-			g2.setColor(hairline);
-			g2.setStroke(new BasicStroke(1f));
-			g2.draw(new RoundRectangle2D.Float(imgX + 0.5f, imgY + 0.5f, iw - 1f, ih - 1f, Math.max(0f, IMAGE_ARC - 1f), Math.max(0f, IMAGE_ARC - 1f)));
+			// 3. Subtle 1px inset hairline for crisp edge separation on opaque images
+			if (opaque) {
+				Color hairline = dark ? new Color(255, 255, 255, 32) : new Color(0, 0, 0, 24);
+				g2.setColor(hairline);
+				g2.setStroke(new BasicStroke(1f));
+				g2.draw(new RoundRectangle2D.Float(imgX + 0.5f, imgY + 0.5f, iw - 1f, ih - 1f, Math.max(0f, IMAGE_ARC - 1f), Math.max(0f, IMAGE_ARC - 1f)));
+			}
 
 			// 4. Crisp 2px accent selection ring with breathing gap
 			if (selected) {
@@ -147,6 +157,16 @@ public class FramedThumbIcon implements Icon {
 		} finally {
 			g2.dispose();
 		}
+	}
+
+	private static boolean isOpaque(Icon icon) {
+		if (icon instanceof ImageIcon) {
+			Image image = ((ImageIcon) icon).getImage();
+			if (image instanceof BufferedImage) {
+				return ((BufferedImage) image).getTransparency() == Transparency.OPAQUE;
+			}
+		}
+		return false;
 	}
 
 	private static boolean isDark(Color c) {
