@@ -13,24 +13,20 @@ import javax.swing.Icon;
 import javax.swing.UIManager;
 
 /**
- * Reusable macOS Finder / Apple Photos style framed thumbnail icon.
+ * Reusable modern borderless rounded thumbnail icon (Apple Photos / Win11 style).
  * <p>
- * Paints in strict z-order so the image is never obscured by borders:
+ * Paints in strict z-order with zero layout shift between normal and selected states:
  * <ol>
- *   <li>Soft multi-layer ambient drop shadow</li>
- *   <li>Rounded elevated photo mat surface (Light &amp; Dark adaptive)</li>
+ *   <li>Soft ambient drop shadow</li>
  *   <li>Smoothly rounded-clipped thumbnail image (safe clip intersection/restoration)</li>
- *   <li>Crisp 1px hairline (normal) or 2px accent ring (selected) with zero layout shift</li>
+ *   <li>Subtle 1px inset hairline (Light &amp; Dark adaptive) for clear edge separation</li>
+ *   <li>Crisp 2px accent ring with a breathing gap when selected</li>
  * </ol>
  */
 public class FramedThumbIcon implements Icon {
-	private static final int SHADOW_LEFT = 3;
-	private static final int SHADOW_RIGHT = 3;
-	private static final int SHADOW_TOP = 2;
-	private static final int SHADOW_BOTTOM = 5;
-	private static final int MAT_PAD = 3;
-	private static final int FRAME_ARC = 11;
-	private static final int IMAGE_ARC = 8;
+	private static final int PAD = 4;
+	private static final float IMAGE_ARC = 6f; // 6px corner radius
+	private static final float RING_GAP = 3f;
 
 	private Icon delegate;
 	private boolean selected;
@@ -74,7 +70,7 @@ public class FramedThumbIcon implements Icon {
 		if (delegate == null) {
 			return 0;
 		}
-		return delegate.getIconWidth() + SHADOW_LEFT + SHADOW_RIGHT + MAT_PAD * 2;
+		return delegate.getIconWidth() + PAD * 2;
 	}
 
 	@Override
@@ -82,7 +78,7 @@ public class FramedThumbIcon implements Icon {
 		if (delegate == null) {
 			return 0;
 		}
-		return delegate.getIconHeight() + SHADOW_TOP + SHADOW_BOTTOM + MAT_PAD * 2;
+		return delegate.getIconHeight() + PAD * 2;
 	}
 
 	@Override
@@ -96,10 +92,8 @@ public class FramedThumbIcon implements Icon {
 			return;
 		}
 
-		float fx = x + SHADOW_LEFT;
-		float fy = y + SHADOW_TOP;
-		float fw = iw + MAT_PAD * 2f;
-		float fh = ih + MAT_PAD * 2f;
+		int imgX = x + PAD;
+		int imgY = y + PAD;
 
 		Graphics2D g2 = (Graphics2D) g.create();
 		try {
@@ -113,30 +107,27 @@ public class FramedThumbIcon implements Icon {
 			}
 			boolean dark = isDark(panelBg);
 
-			// 1. Soft multi-layer ambient drop shadow
-			g2.setColor(dark ? new Color(0, 0, 0, 56) : new Color(0, 0, 0, 16));
-			g2.fill(new RoundRectangle2D.Float(fx - 0.5f, fy + 3f, fw + 1f, fh, FRAME_ARC + 1, FRAME_ARC + 1));
-			g2.setColor(dark ? new Color(0, 0, 0, 74) : new Color(0, 0, 0, 22));
-			g2.fill(new RoundRectangle2D.Float(fx, fy + 1.5f, fw, fh, FRAME_ARC, FRAME_ARC));
+			// 1. Soft diffused ambient drop shadow
+			g2.setColor(dark ? new Color(0, 0, 0, 26) : new Color(0, 0, 0, 10));
+			g2.fill(new RoundRectangle2D.Float(imgX - 1f, imgY + 2.5f, iw + 2f, ih + 1f, IMAGE_ARC + 2f, IMAGE_ARC + 2f));
+			g2.setColor(dark ? new Color(0, 0, 0, 42) : new Color(0, 0, 0, 16));
+			g2.fill(new RoundRectangle2D.Float(imgX - 0.25f, imgY + 1.5f, iw + 0.5f, ih + 0.25f, IMAGE_ARC + 0.5f, IMAGE_ARC + 0.5f));
+			g2.setColor(dark ? new Color(0, 0, 0, 52) : new Color(0, 0, 0, 18));
+			g2.fill(new RoundRectangle2D.Float(imgX, imgY + 0.75f, iw, ih, IMAGE_ARC, IMAGE_ARC));
 
-			// 2. Clean elevated photo mat surface
-			Color matFill = UIManager.getColor("Mixo.surface.card");
-			if (matFill == null) {
-				matFill = dark ? new Color(0x3A3D42) : Color.WHITE;
-			}
-			RoundRectangle2D.Float frameShape = new RoundRectangle2D.Float(fx, fy, fw, fh, FRAME_ARC, FRAME_ARC);
-			g2.setColor(matFill);
-			g2.fill(frameShape);
-
-			// 3. Thumbnail image clipped to smooth rounded corners
-			int imgX = x + SHADOW_LEFT + MAT_PAD;
-			int imgY = y + SHADOW_TOP + MAT_PAD;
+			// 2. Thumbnail image clipped to clean rounded corners
 			Shape oldClip = g2.getClip();
 			g2.clip(new RoundRectangle2D.Float(imgX, imgY, iw, ih, IMAGE_ARC, IMAGE_ARC));
 			delegate.paintIcon(c, g2, imgX, imgY);
 			g2.setClip(oldClip);
 
-			// 4. Refined outer rim (delicate hairline normally, crisp accent ring when selected)
+			// 3. Subtle 1px inset hairline for crisp edge separation on both light & dark images
+			Color hairline = dark ? new Color(255, 255, 255, 32) : new Color(0, 0, 0, 24);
+			g2.setColor(hairline);
+			g2.setStroke(new BasicStroke(1f));
+			g2.draw(new RoundRectangle2D.Float(imgX + 0.5f, imgY + 0.5f, iw - 1f, ih - 1f, Math.max(0f, IMAGE_ARC - 1f), Math.max(0f, IMAGE_ARC - 1f)));
+
+			// 4. Crisp 2px accent selection ring with breathing gap
 			if (selected) {
 				Color accent = UIManager.getColor("Component.accentColor");
 				if (accent == null) {
@@ -144,12 +135,14 @@ public class FramedThumbIcon implements Icon {
 				}
 				g2.setColor(accent);
 				g2.setStroke(new BasicStroke(2f));
-				g2.draw(new RoundRectangle2D.Float(fx + 0.5f, fy + 0.5f, fw - 1f, fh - 1f, FRAME_ARC, FRAME_ARC));
-			} else {
-				Color rim = dark ? new Color(255, 255, 255, 34) : new Color(0, 0, 0, 22);
-				g2.setColor(rim);
-				g2.setStroke(new BasicStroke(1f));
-				g2.draw(new RoundRectangle2D.Float(fx + 0.5f, fy + 0.5f, fw - 1f, fh - 1f, FRAME_ARC, FRAME_ARC));
+				float ringArc = IMAGE_ARC + RING_GAP * 1.6f;
+				g2.draw(new RoundRectangle2D.Float(
+						imgX - RING_GAP,
+						imgY - RING_GAP,
+						iw + RING_GAP * 2f,
+						ih + RING_GAP * 2f,
+						ringArc,
+						ringArc));
 			}
 		} finally {
 			g2.dispose();
