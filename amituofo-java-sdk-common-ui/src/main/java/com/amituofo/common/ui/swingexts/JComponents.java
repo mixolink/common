@@ -5,10 +5,14 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.GraphicsEnvironment;
+import java.awt.font.FontRenderContext;
+import java.awt.geom.Rectangle2D;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.swing.UIManager;
 import javax.swing.plaf.FontUIResource;
@@ -44,6 +48,7 @@ public enum JComponents {
 		}
 	}
 
+	private static final Map<Locale, Font> PREFER_FONT_CACHE = new ConcurrentHashMap<>();
 	private static Font SYSTEM_DEFAULT_FONT;
 
 	static {
@@ -52,6 +57,7 @@ public enum JComponents {
 
 	public static void resetDefaultSystemFont() {
 		SYSTEM_DEFAULT_FONT = Label.getFont();
+		PREFER_FONT_CACHE.clear();
 	}
 
 	public static Font getDefaultSystemFont() {
@@ -131,27 +137,31 @@ public enum JComponents {
 	}
 
 	public static Font getPreferFont(Locale locale) {
+		Locale targetLocale = locale != null ? locale : Locale.getDefault();
+		return PREFER_FONT_CACHE.computeIfAbsent(targetLocale, JComponents::resolvePreferFont);
+	}
+
+	private static Font resolvePreferFont(Locale targetLocale) {
 		Font defaultFont = Label.getFont();
 		int size = defaultFont.getSize();
-		Locale targetLocale = locale != null ? locale : Locale.getDefault();
 		String[] candidates = getCandidates(targetLocale);
-//		String testText = getTestText(targetLocale);
+		boolean isLinux = !SystemUtils.isWindows() && !SystemUtils.isMacOS() && SystemUtils.isPosixSystem();
+		String lang = targetLocale.getLanguage().toLowerCase(Locale.ROOT);
+		boolean isLinuxCJK = isLinux && ("zh".equals(lang) || "ja".equals(lang) || "ko".equals(lang));
 
 		for (String name : candidates) {
-			if (InstalledFontsHolder.NAMES.contains(name)) {
-				Font font;
-//				if (SystemUtils.isPosixSystem() && (name.contains("Mono CJK") || name.contains("Noto Sans CJK"))) {
-//					font = new Font(name, Font.BOLD, size);
-//				} else {
-					font = new Font(name, Font.PLAIN, size);
-//				}
-				
-//				if (canDisplay(font, testText) && isComfortableUIFont(font)) {
-//					return font;
-//				}
-
-				return font;
+			if (!InstalledFontsHolder.NAMES.contains(name)) {
+				continue;
 			}
+
+			Font font = new Font(name, Font.PLAIN, size);
+			// Fedora 等发行版默认使用 Noto CJK 可变字体（默认字重为 Thin 100），
+			// 按候选优先级命中后若过细，直接以 BOLD 合成加粗返回
+			if (isLinuxCJK && isTooThinCJKFont(font)) {
+				return new Font(name, Font.BOLD, size);
+			}
+
+			return font;
 		}
 
 		// 最终 fallback（JVM 自己处理）
@@ -208,12 +218,12 @@ public enum JComponents {
 			switch (lang) {
 			case "zh":
 				return traditionalChinese
-						? new String[] { "Noto Sans CJK TC", "Noto Sans TC", "Noto Sans Mono CJK TC", "Noto Sans", "DejaVu Sans", "Dialog" }
-						: new String[] { "Noto Sans CJK SC", "Noto Sans SC", "Noto Sans Mono CJK SC", "Noto Sans", "DejaVu Sans", "Dialog" };
+						? new String[] { "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Noto Sans Mono CJK TC", "Noto Sans", "DejaVu Sans", "Dialog" }
+						: new String[] { "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Noto Sans Mono CJK SC", "Noto Sans", "DejaVu Sans", "Dialog" };
 			case "ja":
-				return new String[] { "Noto Sans CJK JP", "Noto Sans JP", "Noto Sans Mono CJK JP", "Noto Sans", "DejaVu Sans", "Dialog" };
+				return new String[] { "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", "IPAPGothic", "VL PGothic", "TakaoPGothic", "Noto Sans Mono CJK JP", "Noto Sans", "DejaVu Sans", "Dialog" };
 			case "ko":
-				return new String[] { "Noto Sans CJK KR", "Noto Sans KR", "Noto Sans Mono CJK KR", "Noto Sans", "DejaVu Sans", "Dialog" };
+				return new String[] { "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans K", "NanumGothic", "UnDotum", "Noto Sans Mono CJK KR", "Noto Sans", "DejaVu Sans", "Dialog" };
 			case "ar":
 				return new String[] { "Noto Sans Arabic", "DejaVu Sans", "Dialog" };
 			case "hi":
@@ -287,16 +297,37 @@ public enum JComponents {
 	}
 
 	/**
+	 * 通过测量 CJK 横画（'一'）的视觉轮廓高度判断字体是否过细（如 Linux 可变字体回退到 Thin 100 的情况）
+	 */
+	private static boolean isTooThinCJKFont(Font font) {
+		String psName = font.getPSName();
+		if (psName != null && psName.toLowerCase(Locale.ROOT).contains("thin")) {
+			return true;
+		}
+		if (!font.canDisplay('一')) {
+			return false;
+		}
+		try {
+			Font probe = font.deriveFont(Font.PLAIN, 100f);
+			FontRenderContext frc = new FontRenderContext(null, true, true);
+			Rectangle2D bounds = probe.createGlyphVector(frc, "一").getVisualBounds();
+			return bounds.getHeight() > 0 && bounds.getHeight() < 4.5;
+		} catch (Exception ignored) {
+			return false;
+		}
+	}
+
+	/**
 	 * 检测字体是否能正确显示字符串
 	 */
-//	private static boolean canDisplay(Font font, String text) {
-//		for (int i = 0; i < text.length(); i++) {
-//			if (!font.canDisplay(text.charAt(i))) {
-//				return false;
-//			}
-//		}
-//		return true;
-//	}
+	private static boolean canDisplay(Font font, String text) {
+		for (int i = 0; i < text.length(); i++) {
+			if (!font.canDisplay(text.charAt(i))) {
+				return false;
+			}
+		}
+		return true;
+	}
 
 	public String[] getFontKeys() {
 		return fontKeyNames;

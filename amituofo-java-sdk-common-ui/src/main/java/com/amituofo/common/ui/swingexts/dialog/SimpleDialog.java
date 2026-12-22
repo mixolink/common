@@ -72,7 +72,7 @@ public class SimpleDialog {
 				}
 			});
 		}
-		
+
 		dialog.setResizable(option.isResizeable());
 
 		Container mainPanel = dialog.getContentPane();
@@ -168,19 +168,15 @@ public class SimpleDialog {
 			mainPanel.add(toolPane, BorderLayout.SOUTH);
 		}
 
-		boolean autoDispose = (option.isCloseClickOutsite() || !option.isWithOKButton() && !option.isWithCancelButton());
+//		boolean autoDispose = (option.isCloseClickOutsite() || !option.isWithOKButton() && !option.isWithCancelButton());
 
 		dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
 		dialog.addWindowListener(new WindowAdapter() {
 
 			@Override
 			public void windowClosing(WindowEvent e) {
-				if (autoDispose) {
+				if (dialogContentPanel.cancelPressed()) {
 					dispose();
-				} else {
-					if (dialogContentPanel.cancelPressed()) {
-						dispose();
-					}
 				}
 			}
 
@@ -255,14 +251,12 @@ public class SimpleDialog {
 	public static SimpleDialog open(SimpleDialogContentPanel dialogContentPanel, SimpleDialogOption option) {
 		SimpleDialog dlg = new SimpleDialog(dialogContentPanel, option);
 		UIUtils.invokeLater(() -> {
-			if(option.isPack()) {
+			if (option.isPack()) {
 				dlg.pack();
 			}
 			dlg.show();
 		});
 		return dlg;
 	}
-	
-
 
 }
