@@ -48,7 +48,12 @@ public enum JComponents {
 		}
 	}
 
-	private static final Map<Locale, Font> PREFER_FONT_CACHE = new ConcurrentHashMap<>();
+	private static final Map<String, Font> PREFER_FONT_CACHE = new ConcurrentHashMap<>();
+	private static final Locale INITIAL_SYSTEM_LOCALE = Locale.getDefault();
+	private static final Set<String> EXCLUDED_OS_DEFAULT_FONTS = new HashSet<>(Arrays.asList(
+			"dialog", "dialoginput", "sansserif", "serif", "monospaced",
+			"simsun", "nsimsun", "pmingliu", "mingliu", "ms gothic", "ms ui gothic", "ms pgothic", "gulim", "batang", "dotum"
+	));
 	private static Font SYSTEM_DEFAULT_FONT;
 
 	static {
@@ -137,18 +142,29 @@ public enum JComponents {
 	}
 
 	public static Font getPreferFont(Locale locale) {
-		Locale targetLocale = locale != null ? locale : Locale.getDefault();
-		return PREFER_FONT_CACHE.computeIfAbsent(targetLocale, JComponents::resolvePreferFont);
+		return getPreferFont(locale, INITIAL_SYSTEM_LOCALE);
 	}
 
-	private static Font resolvePreferFont(Locale targetLocale) {
-		Font defaultFont = Label.getFont();
-		int size = defaultFont.getSize();
-		String[] candidates = getCandidates(targetLocale);
-		boolean isLinux = !SystemUtils.isWindows() && !SystemUtils.isMacOS() && SystemUtils.isPosixSystem();
-		String lang = targetLocale.getLanguage().toLowerCase(Locale.ROOT);
-		boolean isLinuxCJK = isLinux && ("zh".equals(lang) || "ja".equals(lang) || "ko".equals(lang));
+	public static Font getPreferFont(Locale uiLocale, Locale envLocale) {
+		Locale targetLocale = uiLocale != null ? uiLocale : Locale.getDefault();
+		Locale systemLocale = envLocale != null ? envLocale : INITIAL_SYSTEM_LOCALE;
+		String cacheKey = targetLocale.toLanguageTag() + "|" + systemLocale.toLanguageTag();
+		return PREFER_FONT_CACHE.computeIfAbsent(cacheKey, k -> resolvePreferFont(targetLocale, systemLocale));
+	}
 
+	private static Font resolvePreferFont(Locale targetLocale, Locale systemLocale) {
+		Font baseDefaultFont = SYSTEM_DEFAULT_FONT != null ? SYSTEM_DEFAULT_FONT : Label.getFont();
+		int size = baseDefaultFont.getSize();
+		boolean isLinux = !SystemUtils.isWindows() && !SystemUtils.isMacOS() && SystemUtils.isPosixSystem();
+
+		// 1. 优先尝试复用当前 OS/LaF 默认字体（天然适配用户系统地区，如东亚英文自动复用系统 CJK 字体，欧美英文复用原生拉丁字体）
+		Font osFont = tryUseSystemDefaultFont(baseDefaultFont, targetLocale, systemLocale, isLinux);
+		if (osFont != null) {
+			return osFont;
+		}
+
+		// 2. OS 默认字体不适用时（跨语系缺字、跨 CJK 字形、低质量/逻辑默认字体等），按平台候选列表精确回退
+		String[] candidates = getCandidates(targetLocale, systemLocale);
 		for (String name : candidates) {
 			if (!InstalledFontsHolder.NAMES.contains(name)) {
 				continue;
@@ -156,8 +172,8 @@ public enum JComponents {
 
 			Font font = new Font(name, Font.PLAIN, size);
 			// Fedora 等发行版默认使用 Noto CJK 可变字体（默认字重为 Thin 100），
-			// 按候选优先级命中后若过细，直接以 BOLD 合成加粗返回
-			if (isLinuxCJK && isTooThinCJKFont(font)) {
+			// 按候选优先级命中 CJK 字体后若过细，直接以 BOLD 合成加粗返回
+			if (isLinux && font.canDisplay('一') && isTooThinCJKFont(font)) {
 				return new Font(name, Font.BOLD, size);
 			}
 
@@ -165,12 +181,49 @@ public enum JComponents {
 		}
 
 		// 最终 fallback（JVM 自己处理）
-		return defaultFont;
+		return baseDefaultFont;
 	}
 
-	private static String[] getCandidates(Locale locale) {
-		String lang = locale.getLanguage().toLowerCase();
-		boolean traditionalChinese = "TW".equalsIgnoreCase(locale.getCountry()) || "HK".equalsIgnoreCase(locale.getCountry());
+	private static Font tryUseSystemDefaultFont(Font osFont, Locale uiLocale, Locale envLocale, boolean isLinux) {
+		if (osFont == null) {
+			return null;
+		}
+
+		String family = osFont.getFamily();
+		if (family == null || EXCLUDED_OS_DEFAULT_FONTS.contains(family.toLowerCase(Locale.ROOT))) {
+			return null;
+		}
+
+		String uiLang = uiLocale.getLanguage().toLowerCase(Locale.ROOT);
+
+		// CJK 界面仅在系统语言（含简繁）一致时直接复用 OS 默认字体，避免跨 CJK 切语言时字形不地道
+		if (isCJKLanguage(uiLang) && !isSameCJKLocale(uiLocale, envLocale)) {
+			return null;
+		}
+
+		// macOS 原生系统字体由 CoreText 自动做多语言 fallback，英文及拉丁/西里尔语系可直接复用
+		if (SystemUtils.isMacOS() && ".AppleSystemUIFont".equalsIgnoreCase(family)) {
+			if (!isCJKLanguage(uiLang) && !"ar".equals(uiLang) && !"hi".equals(uiLang)) {
+				return osFont;
+			}
+		}
+
+		String sampleText = getValidationSampleText(uiLocale, envLocale);
+		if (!canDisplay(osFont, sampleText)) {
+			return null;
+		}
+
+		if (isLinux && osFont.canDisplay('一') && isTooThinCJKFont(osFont)) {
+			return osFont.deriveFont(Font.BOLD);
+		}
+
+		return osFont;
+	}
+
+	private static String[] getCandidates(Locale locale, Locale envLocale) {
+		String lang = locale.getLanguage().toLowerCase(Locale.ROOT);
+		boolean traditionalChinese = isTraditionalChinese(locale);
+		Locale eastAsianForEnglish = "en".equals(lang) ? resolveEastAsianLocaleForEnglish(locale, envLocale) : null;
 
 		// ===== Windows =====
 		if (SystemUtils.isWindows()) {
@@ -188,7 +241,20 @@ public enum JComponents {
 			case "hi":
 				return new String[] { "Nirmala UI", "Segoe UI", "Dialog" };
 			case "en":
-				return new String[] { "Microsoft YaHei UI", "Microsoft JhengHei UI", "Arial Unicode MS", "Dialog" };
+				if (eastAsianForEnglish != null) {
+					String eaLang = eastAsianForEnglish.getLanguage().toLowerCase(Locale.ROOT);
+					if ("ja".equals(eaLang)) {
+						return new String[] { "Yu Gothic UI", "Meiryo UI", "Segoe UI", "Microsoft YaHei UI", "Arial Unicode MS", "Dialog" };
+					}
+					if ("ko".equals(eaLang)) {
+						return new String[] { "Malgun Gothic", "Segoe UI", "Microsoft YaHei UI", "Arial Unicode MS", "Dialog" };
+					}
+					if (isTraditionalChinese(eastAsianForEnglish)) {
+						return new String[] { "Microsoft JhengHei UI", "Microsoft YaHei UI", "Segoe UI", "Arial Unicode MS", "Dialog" };
+					}
+					return new String[] { "Microsoft YaHei UI", "Microsoft JhengHei UI", "Segoe UI", "Arial Unicode MS", "Dialog" };
+				}
+				return new String[] { "Segoe UI", "Arial", "Dialog" };
 			default:
 				return new String[] { "Segoe UI", "Arial", "Dialog" };
 			}
@@ -198,18 +264,36 @@ public enum JComponents {
 		if (SystemUtils.isMacOS()) {
 			switch (lang) {
 			case "zh":
-				return traditionalChinese
-						? new String[] { "PingFang TC", "PingFang HK", "Heiti TC", "Dialog" }
-						: new String[] { "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Dialog" };
+				if (traditionalChinese) {
+					return isHongKongChinese(locale)
+							? new String[] { "PingFang HK", "PingFang TC", "Heiti TC", "Dialog" }
+							: new String[] { "PingFang TC", "PingFang HK", "Heiti TC", "Dialog" };
+				}
+				return new String[] { "PingFang SC", "Hiragino Sans GB", "Heiti SC", "Dialog" };
 			case "ja":
-				return new String[] { "PingFang TC", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "YuGothic", "Dialog" };
+				return new String[] { ".AppleSystemUIFont", "PingFang TC", "Dialog" };
 			case "ko":
 				return new String[] { "Apple SD Gothic Neo", "AppleGothic", "PingFang TC", "Dialog" };
 			case "en":
-				return new String[] { "PingFang SC", "Arial Unicode MS", "Dialog" };
+				if (eastAsianForEnglish != null) {
+					String eaLang = eastAsianForEnglish.getLanguage().toLowerCase(Locale.ROOT);
+					if ("ja".equals(eaLang)) {
+						return new String[] { ".AppleSystemUIFont", "PingFang SC", "Arial Unicode MS", "Dialog" };
+					}
+					if ("ko".equals(eaLang)) {
+						return new String[] { "Apple SD Gothic Neo", "PingFang SC", "Arial Unicode MS", "Dialog" };
+					}
+					if (isTraditionalChinese(eastAsianForEnglish)) {
+						return isHongKongChinese(eastAsianForEnglish)
+								? new String[] { "PingFang HK", "PingFang TC", "Arial Unicode MS", "Dialog" }
+								: new String[] { "PingFang TC", "PingFang HK", "Arial Unicode MS", "Dialog" };
+					}
+					return new String[] { "PingFang SC", "Arial Unicode MS", "Dialog" };
+				}
+				return new String[] { ".AppleSystemUIFont", "Helvetica Neue", "Arial", "Dialog" };
 			default:
 				// ❗不要再用 Helvetica / Zapf / Geeza
-				return new String[] { "PingFang SC", "Helvetica Neue", "Arial", "Dialog" };
+				return new String[] { ".AppleSystemUIFont", "Helvetica Neue", "Arial", "Dialog" };
 			}
 		}
 		
@@ -229,14 +313,127 @@ public enum JComponents {
 			case "hi":
 				return new String[] { "Noto Sans Devanagari", "DejaVu Sans", "Dialog" };
 			case "en":
-				return new String[] { "Dialog", "Noto Sans CJK SC", "Noto Sans", "DejaVu Sans"};
+				if (eastAsianForEnglish != null) {
+					String eaLang = eastAsianForEnglish.getLanguage().toLowerCase(Locale.ROOT);
+					if ("ja".equals(eaLang)) {
+						return new String[] { "Noto Sans CJK JP", "Noto Sans JP", "Source Han Sans JP", "Noto Sans", "DejaVu Sans", "Dialog" };
+					}
+					if ("ko".equals(eaLang)) {
+						return new String[] { "Noto Sans CJK KR", "Noto Sans KR", "Source Han Sans K", "Noto Sans", "DejaVu Sans", "Dialog" };
+					}
+					if (isTraditionalChinese(eastAsianForEnglish)) {
+						return new String[] { "Noto Sans CJK TC", "Noto Sans TC", "Source Han Sans TC", "WenQuanYi Micro Hei", "Noto Sans", "DejaVu Sans", "Dialog" };
+					}
+					return new String[] { "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", "Noto Sans", "DejaVu Sans", "Dialog" };
+				}
+				return new String[] { "Noto Sans", "Ubuntu", "Cantarell", "Liberation Sans", "DejaVu Sans", "Dialog" };
 			default:
-				return new String[] { "Dialog", "Noto Sans", "DejaVu Sans" };
+				return new String[] { "Noto Sans", "Ubuntu", "Cantarell", "Liberation Sans", "DejaVu Sans", "Dialog" };
 			}
 		}
 
 		// fallback（极少情况）
 		return new String[] { "Dialog" };
+	}
+
+	private static boolean isCJKLanguage(String lang) {
+		return "zh".equals(lang) || "ja".equals(lang) || "ko".equals(lang);
+	}
+
+	private static boolean isTraditionalChinese(Locale locale) {
+		if (locale == null) {
+			return false;
+		}
+		String script = locale.getScript();
+		if ("Hant".equalsIgnoreCase(script)) {
+			return true;
+		}
+		if ("Hans".equalsIgnoreCase(script)) {
+			return false;
+		}
+		String country = locale.getCountry();
+		return "TW".equalsIgnoreCase(country) || "HK".equalsIgnoreCase(country) || "MO".equalsIgnoreCase(country);
+	}
+
+	private static boolean isHongKongChinese(Locale locale) {
+		return locale != null && "HK".equalsIgnoreCase(locale.getCountry());
+	}
+
+	private static boolean isSameCJKLocale(Locale uiLocale, Locale envLocale) {
+		if (uiLocale == null || envLocale == null) {
+			return false;
+		}
+		String uiLang = uiLocale.getLanguage().toLowerCase(Locale.ROOT);
+		String envLang = envLocale.getLanguage().toLowerCase(Locale.ROOT);
+		if (!uiLang.equals(envLang)) {
+			return false;
+		}
+		if ("zh".equals(uiLang)) {
+			return isTraditionalChinese(uiLocale) == isTraditionalChinese(envLocale);
+		}
+		return true;
+	}
+
+	private static Locale resolveEastAsianLocaleForEnglish(Locale uiLocale, Locale envLocale) {
+		Locale byUiCountry = mapEastAsianCountryToLocale(uiLocale != null ? uiLocale.getCountry() : null);
+		if (byUiCountry != null) {
+			return byUiCountry;
+		}
+		if (envLocale != null) {
+			String envLang = envLocale.getLanguage().toLowerCase(Locale.ROOT);
+			if (isCJKLanguage(envLang)) {
+				return envLocale;
+			}
+			return mapEastAsianCountryToLocale(envLocale.getCountry());
+		}
+		return null;
+	}
+
+	private static Locale mapEastAsianCountryToLocale(String country) {
+		if (country == null || country.isEmpty()) {
+			return null;
+		}
+		switch (country.toUpperCase(Locale.ROOT)) {
+		case "CN":
+		case "SG":
+			return Locale.SIMPLIFIED_CHINESE;
+		case "TW":
+			return Locale.TRADITIONAL_CHINESE;
+		case "HK":
+			return new Locale("zh", "HK");
+		case "MO":
+			return new Locale("zh", "MO");
+		case "JP":
+			return Locale.JAPAN;
+		case "KR":
+			return Locale.KOREA;
+		default:
+			return null;
+		}
+	}
+
+	private static String getValidationSampleText(Locale uiLocale, Locale envLocale) {
+		String lang = uiLocale.getLanguage().toLowerCase(Locale.ROOT);
+		if ("en".equals(lang)) {
+			Locale eastAsian = resolveEastAsianLocaleForEnglish(uiLocale, envLocale);
+			return eastAsian != null ? getLanguageSampleText(eastAsian) : "Aa09File folder";
+		}
+		return getLanguageSampleText(uiLocale);
+	}
+
+	private static String getLanguageSampleText(Locale locale) {
+		String lang = locale.getLanguage().toLowerCase(Locale.ROOT);
+		if ("zh".equals(lang)) {
+			return isTraditionalChinese(locale) ? "Aa09繁體中文檔案資料夾空" : "Aa09简体中文文件夹空";
+		}
+		switch (lang) {
+		case "ar":
+			return "Aa09ملفمجلد";
+		case "hi":
+			return "Aa09फ़ाइलफ़ोल्डर";
+		default:
+			return getTestText(locale);
+		}
 	}
 
 	private static Font getFirstSupportedFont(String[] availableFonts, String[] candidates, String testText) {

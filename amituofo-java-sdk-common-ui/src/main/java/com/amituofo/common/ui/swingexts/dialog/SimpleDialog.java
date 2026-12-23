@@ -6,6 +6,7 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Frame;
+import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
@@ -14,6 +15,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowFocusListener;
 
+import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -107,15 +109,13 @@ public class SimpleDialog {
 		// }
 		// }
 
-		JPanel buttonPane = new JPanel();
-		buttonPane.setLayout(new FlowLayout(FlowLayout.RIGHT, 8, 6));
+		JPanel buttonPane = new JPanel(new GridLayout(1, 0, 8, 0));
+		buttonPane.setBorder(new EmptyBorder(6, 8, 6, 8));
 		// toolPane.add(buttonPane, BorderLayout.EAST);
 
 		if (option.isWithOKButton()) {
-			JButton okButton = new JButton("OK");
-			okButton.setIcon(IconResource.ICON_OK_16x16);
+			JButton okButton = createActionButton("OK", IconResource.ICON_OK_16x16);
 			okButton.putClientProperty(FlatClientProperties.STYLE_CLASS, "mixoPrimary");
-			okButton.setPreferredSize(new Dimension(96, 28));
 			okButton.addActionListener(new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
@@ -131,9 +131,7 @@ public class SimpleDialog {
 		}
 
 		if (option.isWithCancelButton()) {
-			JButton cancelButton = new JButton("Cancel");
-			cancelButton.setIcon(IconResource.ICON_CANCEL_16x16);
-			cancelButton.setPreferredSize(new Dimension(96, 28));
+			JButton cancelButton = createActionButton("Cancel", IconResource.ICON_CANCEL_16x16);
 			cancelButton.addActionListener(new ActionListener() {
 
 				public void actionPerformed(ActionEvent e) {
@@ -246,6 +244,16 @@ public class SimpleDialog {
 
 	public static SimpleDialog open(SimpleDialogContentPanel panel, int width, int height) {
 		return open(panel, new SimpleDialogOption().withWidth(width).withHeight(height));
+	}
+
+	private static JButton createActionButton(String text, Icon icon) {
+		return new JButton(text, icon) {
+			@Override
+			public Dimension getPreferredSize() {
+				Dimension d = super.getPreferredSize();
+				return new Dimension(Math.max(96, d.width), Math.max(28, d.height));
+			}
+		};
 	}
 
 	public static SimpleDialog open(SimpleDialogContentPanel dialogContentPanel, SimpleDialogOption option) {

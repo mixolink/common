@@ -41,9 +41,6 @@ public class JESimpleEditPanel extends JEPanel {
 		panel.setLayout(new FormLayout(new ColumnSpec[] { FormSpecs.RELATED_GAP_COLSPEC, ColumnSpec.decode("450px:grow"), FormSpecs.RELATED_GAP_COLSPEC, },
 				new RowSpec[] { FormSpecs.DEFAULT_ROWSPEC, FormSpecs.RELATED_GAP_ROWSPEC, RowSpec.decode("fill:default:grow"), FormSpecs.RELATED_GAP_ROWSPEC, }));
 		contentEditor = new JEditorPane();
-//		org.apache.batik.util.gui.xmleditor.XMLTextEditor.
-//		Font font = new Font(contentEditor.getFont().getFontName(),contentEditor.getFont().getStyle(),18);
-//		contentEditor.setFont(font);
 //		{
 //	        LineNumberBorder lineNumberBorder = new LineNumberBorder();
 ////	        lineNumberBorder.setPadding(5);  // 可选：调整行号边框与文本之间的间距
