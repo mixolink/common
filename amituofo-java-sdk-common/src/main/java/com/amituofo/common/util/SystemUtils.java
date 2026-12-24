@@ -823,9 +823,31 @@ public class SystemUtils {
 //		return pid;
 //	}
 
+	private static final boolean DESKTOP_TRASH_SUPPORTED = Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH);
+
+	public static boolean moveToRecycleBin(File file) throws IOException, InterruptedException {
+		if (file == null) {
+			return false;
+		}
+		return moveToRecycleBin(file.toPath());
+	}
+
 	public static boolean moveToRecycleBin(Path file) throws IOException, InterruptedException {
-//		if (!file.exists())
-//			return false;
+		if (file == null) {
+			return false;
+		}
+
+		if (DESKTOP_TRASH_SUPPORTED) {
+			File target = file.toFile();
+			if (target.exists()) {
+				try {
+					if (Desktop.getDesktop().moveToTrash(target)) {
+						return true;
+					}
+				} catch (Exception ignored) {
+				}
+			}
+		}
 
 		if (isWindows()) {
 			return move2WindowsRecycleBin(file);
@@ -837,8 +859,6 @@ public class SystemUtils {
 			System.err.println("Unsupported OS: " + System.getProperty("os.name"));
 			return false;
 		}
-
-//		return !Files.exists(file);
 	}
 
 	// Windows: 使用 PowerShell
@@ -859,9 +879,9 @@ public class SystemUtils {
 		return exitCode == 0 && error.isEmpty();
 	}
 
-	// macOS: 使用 AppleScript
+	// macOS: 使用 AppleScript 兜底（如悬空符号链接等场景）
 	private static boolean move2MacRecycleBin(Path file) throws IOException, InterruptedException {
-		String path = file.toAbsolutePath().toString();
+		String path = escapeForAppleScript(file.toAbsolutePath().toString());
 		String[] cmd = { "osascript", "-e", "tell application \"Finder\" to delete POSIX file \"" + path + "\"" };
 		Process process = Runtime.getRuntime().exec(cmd);
 		int exitCode = process.waitFor();
