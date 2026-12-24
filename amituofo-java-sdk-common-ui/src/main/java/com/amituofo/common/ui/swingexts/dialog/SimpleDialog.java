@@ -26,7 +26,9 @@ import javax.swing.border.EmptyBorder;
 
 import com.amituofo.common.resource.IconResource;
 import com.amituofo.common.ui.util.UIUtils;
+import com.amituofo.common.util.SystemUtils;
 import com.formdev.flatlaf.FlatClientProperties;
+import com.formdev.flatlaf.FlatLaf;
 
 public class SimpleDialog {
 	private static Component DEFAULT_LOCATION_RELATIVE_TO = null;
@@ -47,6 +49,10 @@ public class SimpleDialog {
 	 */
 	private SimpleDialog(final SimpleDialogContentPanel dialogContentPanel, SimpleDialogOption option) {
 		dialog = new JDialog(option.getOwner());
+		if (SystemUtils.isMacOS()) {
+			dialog.getRootPane().putClientProperty("apple.awt.windowAppearance",
+					FlatLaf.isLafDark() ? "NSAppearanceNameDarkAqua" : "NSAppearanceNameAqua");
+		}
 
 		if (dialogContentPanel.getIcon() != null) {
 			dialog.setIconImage((dialogContentPanel.getIcon()).getImage());

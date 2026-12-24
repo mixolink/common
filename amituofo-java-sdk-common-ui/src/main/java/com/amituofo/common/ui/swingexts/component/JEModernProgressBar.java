@@ -59,7 +59,7 @@ public class JEModernProgressBar extends JProgressBar {
 	private Style style = Style.ACCENT;
 	private Color customStartColor;
 	private Color customEndColor;
-	private int barHeight = 10;
+	private int barHeight = 6;
 	private boolean shimmerEnabled = true;
 	private boolean smoothAnimation = true;
 
@@ -105,7 +105,7 @@ public class JEModernProgressBar extends JProgressBar {
 	}
 
 	public void setBarHeight(int barHeight) {
-		this.barHeight = Math.max(4, barHeight);
+		this.barHeight = Math.max(1, barHeight);
 		Dimension pref = getPreferredSize();
 		setPreferredSize(new Dimension(pref != null ? pref.width : 220, this.barHeight));
 		Dimension min = getMinimumSize();
@@ -273,7 +273,7 @@ public class JEModernProgressBar extends JProgressBar {
 	protected void paintComponent(Graphics g) {
 		int w = getWidth();
 		int h = getHeight();
-		if (w <= 2 || h <= 2) {
+		if (w <= 0 || h <= 0) {
 			return;
 		}
 
@@ -322,10 +322,12 @@ public class JEModernProgressBar extends JProgressBar {
 
 			g2.setClip(oldClip);
 
-			// 2. Whisper-thin track inner rim
-			Color rimColor = dark ? new Color(255, 255, 255, 22) : new Color(0, 0, 0, 14);
-			g2.setColor(rimColor);
-			g2.draw(new RoundRectangle2D.Float(0.5f, trackY + 0.5f, w - 1f, trackH - 1f, arc, arc));
+			// 2. Whisper-thin track inner rim (skip for ultra-slim bars < 4px)
+			if (trackH >= 4f) {
+				Color rimColor = dark ? new Color(255, 255, 255, 22) : new Color(0, 0, 0, 14);
+				g2.setColor(rimColor);
+				g2.draw(new RoundRectangle2D.Float(0.5f, trackY + 0.5f, w - 1f, trackH - 1f, arc, arc));
+			}
 
 			// 3. Optional dual-contrast split-clipped text
 			if (isStringPainted() && trackH >= 14f) {
@@ -534,7 +536,7 @@ public class JEModernProgressBar extends JProgressBar {
 
 				// 1. Indeterminate fluid comet
 				JEModernProgressBar indeterminateBar = new JEModernProgressBar();
-				indeterminateBar.setBarHeight(10);
+				indeterminateBar.setBarHeight(6);
 				indeterminateBar.setIndeterminate(true);
 				barsPanel.add(labeledRow("Indeterminate (Fluid Comet)", indeterminateBar));
 
