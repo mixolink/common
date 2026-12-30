@@ -472,13 +472,13 @@ public class JEWizardPanelContainer extends SimpleDialogContentPanel {
 	@Override
 	public boolean okPressed() {
 		// TODO Auto-generated method stub
-		return false;
+		return true;
 	}
 
 	@Override
 	public boolean cancelPressed() {
 		// TODO Auto-generated method stub
-		return false;
+		return true;
 	}
 
 	@Override

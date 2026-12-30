@@ -18,7 +18,7 @@ final class DialogAnimationRenderer {
 	}
 
 	/**
-	 * 解析默认遮罩透明度：浅色主题克制压暗 (~15%)，深色主题稍深 (~30%)
+	 * 解析默认遮罩透明度：浅色主题克制压暗，深色主题稍深
 	 */
 	static int resolveDimAlpha(int configuredAlpha, DialogAnimationEffect effect) {
 		if (configuredAlpha >= 0) {

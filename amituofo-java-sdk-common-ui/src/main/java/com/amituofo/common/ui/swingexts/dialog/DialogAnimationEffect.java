@@ -8,8 +8,8 @@ public enum DialogAnimationEffect {
 	NONE,
 	/**
 	 * 沉稳聚焦（默认）：
-	 * - 常规带标题栏 JDialog：原生瞬时显示，父窗口 110ms 极轻压暗聚焦，关闭后 90ms 柔和淡出（零缺标题栏、零闪烁）
-	 * - 无边框 JDialog：叠加真窗口 110ms 微淡入 + 6px 上浮
+	 * - 先在父窗口平滑完成柔和压暗聚焦，再弹出 JDialog，关闭后柔和淡出（零缺标题栏、零闪烁）
+	 * - 无边框 JDialog：叠加真窗口微淡入 + 轻微上浮
 	 */
 	CALM_DIM,
 	/**

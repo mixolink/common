@@ -6,6 +6,8 @@ import java.awt.Graphics2D;
 import java.awt.GraphicsConfiguration;
 import java.awt.GraphicsDevice;
 import java.awt.Point;
+import java.awt.SecondaryLoop;
+import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -23,10 +25,10 @@ import javax.swing.Timer;
 /**
  * 沉稳克制的通用 JDialog 过渡控制器：
  * <ul>
- *   <li>对无边框 / FlatLaf 自绘标题栏 JDialog（isUndecorated() == true）：
- *       直接对真实窗口播放 160ms ease-out 淡入 + 12px 轻柔上浮，配合 {@link #close(JDialog, Runnable)}
- *       先 110ms 淡出再 dispose，完整保留标题栏且彻底零闪烁。</li>
- *   <li>对 CALM_DIM / SOFT_FROST：同步在父窗口播放柔和聚焦遮罩，并支持嵌套弹窗引用计数。</li>
+ *   <li>在 dialog 弹出<b>之前</b>先完成父窗口背景聚焦遮罩（CALM_DIM / SOFT_FROST），再呈现 JDialog，
+ *       关闭后背景柔和淡出，并支持嵌套弹窗引用计数。</li>
+ *   <li>对无边框 JDialog（isUndecorated() == true）：叠加真窗口 140ms 微淡入 + 轻微上浮，
+ *       配合 {@link #close(JDialog, Runnable)} 先淡出再 dispose，彻底零闪烁。</li>
  * </ul>
  */
 public final class DialogAnimator {
@@ -97,26 +99,38 @@ public final class DialogAnimator {
 			rootPane.putClientProperty(PROP_SLIDE_PX, opt.getUndecoratedSlidePx());
 		}
 
-		// 1. 对无边框 / FlatLaf 自绘标题栏 JDialog，直接对真实窗口播放淡入 + 轻微上浮
-		Timer undecoratedOpenTimer = null;
-		if (dialog.isUndecorated() && isTranslucencySupported(dialog)) {
-			undecoratedOpenTimer = startUndecoratedFadeIn(dialog, opt);
-			if (rootPane != null && undecoratedOpenTimer != null) {
-				rootPane.putClientProperty(PROP_OPEN_TIMER, undecoratedOpenTimer);
-			}
-		}
-
-		// 2. 对 CALM_DIM / SOFT_FROST，在父窗口同步播放克制的聚焦遮罩
 		RootPaneContainer ownerContainer = null;
 		if (effect == DialogAnimationEffect.CALM_DIM || effect == DialogAnimationEffect.SOFT_FROST) {
 			Window owner = dialog.getOwner();
 			if (owner instanceof RootPaneContainer && owner.isShowing() && owner.getWidth() > 0 && owner.getHeight() > 0) {
 				ownerContainer = (RootPaneContainer) owner;
-				acquireBackdrop(ownerContainer, effect, opt);
 			}
 		}
 
 		if (dialog.isModal()) {
+			// 1. 先让父窗口背景聚焦动画完成，再弹出 JDialog（通过 SecondaryLoop 保持 EDT 流畅绘制）
+			if (ownerContainer != null) {
+				SecondaryLoop backdropLoop = Toolkit.getDefaultToolkit().getSystemEventQueue().createSecondaryLoop();
+				final boolean[] finished = { false };
+				acquireBackdrop(ownerContainer, effect, opt, () -> {
+					finished[0] = true;
+					backdropLoop.exit();
+				});
+				if (!finished[0]) {
+					backdropLoop.enter();
+				}
+			}
+
+			// 2. 如果在背景淡入期间 dialog 已被外部提前关闭（例如极短的 WaitDialog），则直接回收背景
+			if (isClosingOrDisposed(dialog)) {
+				if (ownerContainer != null) {
+					releaseBackdrop(ownerContainer, opt.getCloseDurationMs());
+				}
+				return;
+			}
+
+			// 3. 对无边框窗口启用真窗口淡入，再阻塞显示 JDialog
+			startUndecoratedFadeInIfApplicable(dialog, opt);
 			try {
 				dialog.setVisible(true);
 			} finally {
@@ -127,41 +141,56 @@ public final class DialogAnimator {
 			}
 		} else {
 			final RootPaneContainer capturedOwner = ownerContainer;
-			if (capturedOwner != null || undecoratedOpenTimer != null) {
-				dialog.addWindowListener(new WindowAdapter() {
-					private boolean released = false;
-
-					@Override
-					public void windowClosed(WindowEvent e) {
-						releaseOnce();
+			Runnable showNonModal = () -> {
+				if (isClosingOrDisposed(dialog)) {
+					if (capturedOwner != null) {
+						releaseBackdrop(capturedOwner, opt.getCloseDurationMs());
 					}
+					return;
+				}
+				Timer openTimer = startUndecoratedFadeInIfApplicable(dialog, opt);
+				if (capturedOwner != null || openTimer != null) {
+					dialog.addWindowListener(new WindowAdapter() {
+						private boolean released = false;
 
-					@Override
-					public void windowClosing(WindowEvent e) {
-						if (dialog.getDefaultCloseOperation() == JDialog.HIDE_ON_CLOSE) {
+						@Override
+						public void windowClosed(WindowEvent e) {
 							releaseOnce();
 						}
-					}
 
-					private void releaseOnce() {
-						if (released) {
-							return;
+						@Override
+						public void windowClosing(WindowEvent e) {
+							if (dialog.getDefaultCloseOperation() == JDialog.HIDE_ON_CLOSE) {
+								releaseOnce();
+							}
 						}
-						released = true;
-						dialog.removeWindowListener(this);
-						stopOpenTimer(dialog);
-						if (capturedOwner != null) {
-							releaseBackdrop(capturedOwner, opt.getCloseDurationMs());
+
+						private void releaseOnce() {
+							if (released) {
+								return;
+							}
+							released = true;
+							dialog.removeWindowListener(this);
+							stopOpenTimer(dialog);
+							if (capturedOwner != null) {
+								releaseBackdrop(capturedOwner, opt.getCloseDurationMs());
+							}
 						}
-					}
-				});
+					});
+				}
+				dialog.setVisible(true);
+			};
+
+			if (capturedOwner != null) {
+				acquireBackdrop(capturedOwner, effect, opt, showNonModal);
+			} else {
+				showNonModal.run();
 			}
-			dialog.setVisible(true);
 		}
 	}
 
 	/**
-	 * 优雅关闭 JDialog：对无边框/自绘标题栏窗口先淡出再 dispose，彻底零闪烁
+	 * 优雅关闭 JDialog：对无边框窗口先淡出再 dispose，彻底零闪烁
 	 */
 	public static void close(JDialog dialog) {
 		close(dialog, null);
@@ -186,16 +215,16 @@ public final class DialogAnimator {
 
 		stopOpenTimer(dialog);
 
+		if (rootPane != null) {
+			rootPane.putClientProperty(PROP_CLOSING, Boolean.TRUE);
+		}
+
 		if (!enabled || !dialog.isShowing() || !dialog.isUndecorated() || !isTranslucencySupported(dialog)) {
 			dialog.dispose();
 			if (onAfterDispose != null) {
 				onAfterDispose.run();
 			}
 			return;
-		}
-
-		if (rootPane != null) {
-			rootPane.putClientProperty(PROP_CLOSING, Boolean.TRUE);
 		}
 
 		float startOpacity;
@@ -210,7 +239,7 @@ public final class DialogAnimator {
 		}
 
 		Point startLoc = dialog.getLocation();
-		int durationMs = 110;
+		int durationMs = 95;
 		int slidePx = 8;
 		if (rootPane != null) {
 			Object d = rootPane.getClientProperty(PROP_CLOSE_DURATION);
@@ -260,6 +289,23 @@ public final class DialogAnimator {
 			}
 		});
 		timer.start();
+	}
+
+	private static boolean isClosingOrDisposed(JDialog dialog) {
+		JRootPane rootPane = dialog.getRootPane();
+		return rootPane != null && Boolean.TRUE.equals(rootPane.getClientProperty(PROP_CLOSING));
+	}
+
+	private static Timer startUndecoratedFadeInIfApplicable(JDialog dialog, DialogAnimationOptions opt) {
+		if (!dialog.isUndecorated() || !isTranslucencySupported(dialog)) {
+			return null;
+		}
+		Timer timer = startUndecoratedFadeIn(dialog, opt);
+		JRootPane rootPane = dialog.getRootPane();
+		if (rootPane != null && timer != null) {
+			rootPane.putClientProperty(PROP_OPEN_TIMER, timer);
+		}
+		return timer;
 	}
 
 	private static void stopOpenTimer(JDialog dialog) {
@@ -313,11 +359,12 @@ public final class DialogAnimator {
 		return timer;
 	}
 
-	private static void acquireBackdrop(RootPaneContainer owner, DialogAnimationEffect effect, DialogAnimationOptions opt) {
+	private static void acquireBackdrop(RootPaneContainer owner, DialogAnimationEffect effect,
+			DialogAnimationOptions opt, Runnable onReady) {
 		BackdropSession session = ACTIVE_BACKDROPS.get(owner);
 		if (session != null) {
 			session.refCount++;
-			session.fadeTo(1f, opt.getOpenDurationMs(), null);
+			session.fadeTo(1f, opt.getBackdropOpenDurationMs(), onReady);
 			return;
 		}
 
@@ -333,7 +380,7 @@ public final class DialogAnimator {
 
 		owner.setGlassPane(pane);
 		pane.setVisible(true);
-		newSession.fadeTo(1f, opt.getOpenDurationMs(), null);
+		newSession.fadeTo(1f, opt.getBackdropOpenDurationMs(), onReady);
 	}
 
 	private static void releaseBackdrop(RootPaneContainer owner, int closeDurationMs) {

@@ -5,12 +5,16 @@ package com.amituofo.common.ui.swingexts.dialog;
  */
 public class DialogAnimationOptions {
 	private DialogAnimationEffect effect;
-	private int openDurationMs = 160;
-	private int closeDurationMs = 110;
+	/** 背景聚焦淡入时长（在 dialog 弹出前完成，默认 100ms，干脆不拖沓） */
+	private int backdropOpenDurationMs = 100;
+	/** 无边框窗口本体淡入时长（默认 140ms） */
+	private int openDurationMs = 140;
+	/** 关闭时淡出时长（默认 95ms） */
+	private int closeDurationMs = 95;
 	/** 背景压暗透明度（0-255）；< 0 表示根据 FlatLaf 浅色/深色主题自动适配 */
 	private int backdropDimAlpha = -1;
-	/** 无边框窗口淡入时的轻微上浮距离（像素，默认 12px） */
-	private int undecoratedSlidePx = 12;
+	/** 无边框窗口淡入时的轻微上浮距离（像素，默认 10px） */
+	private int undecoratedSlidePx = 10;
 
 	public static DialogAnimationOptions create() {
 		return new DialogAnimationOptions();
@@ -22,6 +26,11 @@ public class DialogAnimationOptions {
 
 	public DialogAnimationOptions effect(DialogAnimationEffect effect) {
 		this.effect = effect;
+		return this;
+	}
+
+	public DialogAnimationOptions backdropOpenDurationMs(int backdropOpenDurationMs) {
+		this.backdropOpenDurationMs = Math.max(1, backdropOpenDurationMs);
 		return this;
 	}
 
@@ -53,6 +62,10 @@ public class DialogAnimationOptions {
 
 	public DialogAnimationEffect getEffect() {
 		return effect;
+	}
+
+	public int getBackdropOpenDurationMs() {
+		return backdropOpenDurationMs;
 	}
 
 	public int getOpenDurationMs() {

@@ -640,13 +640,13 @@ public class UIUtils {
 
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+			result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+					result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 					DialogManager.decreaseDialog();
 				});
 			} catch (InvocationTargetException | InterruptedException e) {
