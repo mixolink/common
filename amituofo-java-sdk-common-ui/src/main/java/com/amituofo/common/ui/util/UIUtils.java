@@ -94,6 +94,7 @@ import com.amituofo.common.ui.runtime.UIContext;
 import com.amituofo.common.ui.swingexts.JComponents;
 import com.amituofo.common.ui.swingexts.component.ArcTextPane;
 import com.amituofo.common.ui.swingexts.component.JEPropertyDialogPanel;
+import com.amituofo.common.ui.swingexts.dialog.AnimatedOptionPane;
 import com.amituofo.common.ui.swingexts.dialog.SimpleDialog;
 import com.amituofo.common.ui.swingexts.dialog.SimpleDialogOption;
 import com.amituofo.common.util.StringUtils;
@@ -241,11 +242,11 @@ public class UIUtils {
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
 			if (msgtype == MessageType.ERROR) {
-				JOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_ERROR, JOptionPane.ERROR_MESSAGE);
+				AnimatedOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_ERROR, JOptionPane.ERROR_MESSAGE);
 			} else if (msgtype == MessageType.WARN) {
-				JOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
+				AnimatedOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
 			} else {
-				JOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
+				AnimatedOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
 			}
 			DialogManager.decreaseDialog();
 		} else {
@@ -253,11 +254,11 @@ public class UIUtils {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
 					if (msgtype == MessageType.ERROR) {
-						JOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_ERROR, JOptionPane.ERROR_MESSAGE);
+						AnimatedOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_ERROR, JOptionPane.ERROR_MESSAGE);
 					} else if (msgtype == MessageType.WARN) {
-						JOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
+						AnimatedOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
 					} else {
-						JOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
+						AnimatedOptionPane.showMessageDialog(parentComponent, new JScrollPane(text), DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
 					}
 					DialogManager.decreaseDialog();
 				});
@@ -276,17 +277,17 @@ public class UIUtils {
 		Runnable runnable = () -> {
 			if (e == null) {
 				DialogManager.increaseDialog();
-				JOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_ERROR + " (￣▽￣;)", JOptionPane.ERROR_MESSAGE);
+				AnimatedOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_ERROR + " (￣▽￣;)", JOptionPane.ERROR_MESSAGE);
 				DialogManager.decreaseDialog();
 			} else {
 				DialogManager.increaseDialog();
 				Object[] options = { DEFAULT_TITLE_OF_ERROR_MORE, "OK" };
-				int result = JOptionPane.showOptionDialog(parentComponent, message, DEFAULT_TITLE_OF_ERROR + " (￣▽￣;)", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null,
+				int result = AnimatedOptionPane.showOptionDialog(parentComponent, message, DEFAULT_TITLE_OF_ERROR + " (￣▽￣;)", JOptionPane.DEFAULT_OPTION, JOptionPane.ERROR_MESSAGE, null,
 						options, options[1]);
 				DialogManager.decreaseDialog();
 				if (result == 0) {
 					DialogManager.increaseDialog();
-					JOptionPane.showMessageDialog(parentComponent, StringUtils.printStackTrace(e), DEFAULT_TITLE_OF_ERROR_STACK_TRACE, JOptionPane.ERROR_MESSAGE);
+					AnimatedOptionPane.showMessageDialog(parentComponent, StringUtils.printStackTrace(e), DEFAULT_TITLE_OF_ERROR_STACK_TRACE, JOptionPane.ERROR_MESSAGE);
 					DialogManager.decreaseDialog();
 				}
 			}
@@ -307,13 +308,13 @@ public class UIUtils {
 
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			JOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
+			AnimatedOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					JOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
+					AnimatedOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
 					DialogManager.decreaseDialog();
 				});
 			} catch (Exception e1) {
@@ -344,13 +345,13 @@ public class UIUtils {
 		// 3. 显示对话框
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			JOptionPane.showMessageDialog(parentComponent, panel, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
+			AnimatedOptionPane.showMessageDialog(parentComponent, panel, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					JOptionPane.showMessageDialog(parentComponent, panel, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
+					AnimatedOptionPane.showMessageDialog(parentComponent, panel, DEFAULT_TITLE_OF_INFO, JOptionPane.INFORMATION_MESSAGE);
 					DialogManager.decreaseDialog();
 				});
 			} catch (Exception e) {
@@ -386,13 +387,13 @@ public class UIUtils {
 		Counter yes = Counter.newCounter();
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			yes.n = JOptionPane.showConfirmDialog(parentComponent, panel, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+			yes.n = AnimatedOptionPane.showConfirmDialog(parentComponent, panel, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					yes.n = JOptionPane.showConfirmDialog(parentComponent, panel, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+					yes.n = AnimatedOptionPane.showConfirmDialog(parentComponent, panel, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 					DialogManager.decreaseDialog();
 				});
 			} catch (Exception e) {
@@ -409,13 +410,13 @@ public class UIUtils {
 		Counter yes = Counter.newCounter();
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			yes.n = JOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+			yes.n = AnimatedOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					yes.n = JOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+					yes.n = AnimatedOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 					DialogManager.decreaseDialog();
 				});
 			} catch (Exception e) {
@@ -432,13 +433,13 @@ public class UIUtils {
 		Counter yes = Counter.newCounter();
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			yes.n = JOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+			yes.n = AnimatedOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					yes.n = JOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+					yes.n = AnimatedOptionPane.showConfirmDialog(parentComponent, message, DEFAULT_TITLE_OF_CONFIRM, JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
 					DialogManager.decreaseDialog();
 				});
 			} catch (Exception e) {
@@ -454,13 +455,13 @@ public class UIUtils {
 
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			JOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
+			AnimatedOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					JOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
+					AnimatedOptionPane.showMessageDialog(parentComponent, message, DEFAULT_TITLE_OF_WARNING, JOptionPane.WARNING_MESSAGE);
 					DialogManager.decreaseDialog();
 				});
 			} catch (Exception e1) {
@@ -475,13 +476,13 @@ public class UIUtils {
 
 		if (SwingUtilities.isEventDispatchThread()) {
 			DialogManager.increaseDialog();
-			value.setValue(JOptionPane.showInputDialog(parentComponent, message, initValue));
+			value.setValue(AnimatedOptionPane.showInputDialog(parentComponent, message, initValue));
 			DialogManager.decreaseDialog();
 		} else {
 			try {
 				SwingUtilities.invokeAndWait(() -> {
 					DialogManager.increaseDialog();
-					value.setValue(JOptionPane.showInputDialog(parentComponent, message, initValue));
+					value.setValue(AnimatedOptionPane.showInputDialog(parentComponent, message, initValue));
 					DialogManager.decreaseDialog();
 				});
 			} catch (InvocationTargetException | InterruptedException e) {
@@ -517,13 +518,13 @@ public class UIUtils {
 
 			if (SwingUtilities.isEventDispatchThread()) {
 				DialogManager.increaseDialog();
-				result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+				result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 				DialogManager.decreaseDialog();
 			} else {
 				try {
 					SwingUtilities.invokeAndWait(() -> {
 						DialogManager.increaseDialog();
-						result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+						result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 						DialogManager.decreaseDialog();
 					});
 				} catch (Exception e) {
@@ -558,13 +559,13 @@ public class UIUtils {
 
 			if (SwingUtilities.isEventDispatchThread()) {
 				DialogManager.increaseDialog();
-				result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+				result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 				DialogManager.decreaseDialog();
 			} else {
 				try {
 					SwingUtilities.invokeAndWait(() -> {
 						DialogManager.increaseDialog();
-						result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+						result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 						DialogManager.decreaseDialog();
 					});
 				} catch (Exception e) {
@@ -598,13 +599,13 @@ public class UIUtils {
 
 			if (SwingUtilities.isEventDispatchThread()) {
 				DialogManager.increaseDialog();
-				result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+				result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 				DialogManager.decreaseDialog();
 			} else {
 				try {
 					SwingUtilities.invokeAndWait(() -> {
 						DialogManager.increaseDialog();
-						result.n = JOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
+						result.n = AnimatedOptionPane.showConfirmDialog(parentComponent, ob, title, JOptionPane.OK_OPTION);
 						DialogManager.decreaseDialog();
 					});
 				} catch (Exception e) {

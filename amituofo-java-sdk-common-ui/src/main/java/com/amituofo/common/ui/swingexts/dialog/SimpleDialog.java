@@ -37,6 +37,7 @@ public class SimpleDialog {
 	private JDialog dialog;
 	private JPanel contentPanel = new JPanel();
 	private SimpleDialogContentPanel panel;
+	private DialogAnimationOptions animationOptions;
 
 	public static void setDefaultLocationRelativeTo(Component DEFAULT_LOCATION_RELATIVE_TO) {
 		SimpleDialog.DEFAULT_LOCATION_RELATIVE_TO = DEFAULT_LOCATION_RELATIVE_TO;
@@ -48,6 +49,7 @@ public class SimpleDialog {
 	 * @param titleIcon
 	 */
 	private SimpleDialog(final SimpleDialogContentPanel dialogContentPanel, SimpleDialogOption option) {
+		this.animationOptions = option.getAnimationOptions();
 		dialog = new JDialog(option.getOwner());
 		if (SystemUtils.isMacOS()) {
 			dialog.getRootPane().putClientProperty("apple.awt.windowAppearance",
@@ -207,18 +209,26 @@ public class SimpleDialog {
 	private void show() {
 		panel.showing();
 		dialog.toFront();
-		dialog.setVisible(true);
+		DialogAnimator.show(dialog, animationOptions);
 	}
 
 	public synchronized void dispose() {
-		if (panel != null) {
-			panel.dispose();
-			panel.destroy();
-			panel = null;
-		}
-		if (dialog != null) {
-			dialog.dispose();
-			dialog = null;
+		final SimpleDialogContentPanel targetPanel = panel;
+		final JDialog targetDialog = dialog;
+		panel = null;
+		dialog = null;
+
+		Runnable cleanupPanel = () -> {
+			if (targetPanel != null) {
+				targetPanel.dispose();
+				targetPanel.destroy();
+			}
+		};
+
+		if (targetDialog != null) {
+			DialogAnimator.close(targetDialog, cleanupPanel);
+		} else {
+			cleanupPanel.run();
 		}
 	}
 

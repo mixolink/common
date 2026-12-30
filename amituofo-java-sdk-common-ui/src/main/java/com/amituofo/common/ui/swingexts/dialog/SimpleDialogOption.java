@@ -18,7 +18,8 @@ public class SimpleDialogOption {
 	private boolean withCancelButton = true;
 	private boolean closeClickOutsite = false;
 	private boolean resizeable = true;
-	private boolean pack = false;	
+	private boolean pack = false;
+	private DialogAnimationOptions animationOptions;
 
 	public SimpleDialogOption() {
 	}
@@ -87,6 +88,20 @@ public class SimpleDialogOption {
 	public SimpleDialogOption withPack(boolean pack) {
 		this.pack = pack;
 		return this;
+	}
+
+	public SimpleDialogOption withAnimationEffect(DialogAnimationEffect effect) {
+		this.animationOptions = DialogAnimationOptions.of(effect);
+		return this;
+	}
+
+	public SimpleDialogOption withAnimationOptions(DialogAnimationOptions animationOptions) {
+		this.animationOptions = animationOptions;
+		return this;
+	}
+
+	public DialogAnimationOptions getAnimationOptions() {
+		return animationOptions;
 	}
 	
 	public boolean isPack() {
