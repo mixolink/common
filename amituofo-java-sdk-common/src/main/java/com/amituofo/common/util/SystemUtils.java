@@ -823,7 +823,10 @@ public class SystemUtils {
 //		return pid;
 //	}
 
-	private static final boolean DESKTOP_TRASH_SUPPORTED = Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH);
+	private static final class DesktopTrashSupportHolder {
+		private static final boolean SUPPORTED = Desktop.isDesktopSupported()
+				&& Desktop.getDesktop().isSupported(Desktop.Action.MOVE_TO_TRASH);
+	}
 
 	public static boolean moveToRecycleBin(File file) throws IOException, InterruptedException {
 		if (file == null) {
@@ -837,7 +840,7 @@ public class SystemUtils {
 			return false;
 		}
 
-		if (DESKTOP_TRASH_SUPPORTED) {
+		if (DesktopTrashSupportHolder.SUPPORTED) {
 			File target = file.toFile();
 			if (target.exists()) {
 				try {

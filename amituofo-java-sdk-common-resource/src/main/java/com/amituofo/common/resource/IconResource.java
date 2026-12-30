@@ -27,6 +27,8 @@ public class IconResource {
 	private static final String ICON_SVG_PATH = ICON_BASE_PATH + "svg/";
 	private static final String IMG_BASE_PATH = BASE_PATH + "image/";
 
+	private static final SVGLoader SVGLOADER = new SVGLoader();
+
 //	public static final ImageIcon ICON_XXXX_16x16 = getIcon("cloud-1-16x16.png");
 
 //	public static final ImageIcon ICON_OK_16x16 = getIcon("ok-8-16x16.png");
@@ -63,13 +65,14 @@ public class IconResource {
 	private static Map<String, Icon> CACHE = new HashMap<String, Icon>();
 	public final static Icon ARROW_ICON = createArrowIcon();
 
-	private static SVGLoader svgloader = new SVGLoader();
-
 	public static SVGLoader getSVGLoader() {
-		if (svgloader == null) {
-			svgloader = new SVGLoader();
+		return SVGLOADER;
+	}
+
+	private static SVGDocument loadSvgDocument(URL url) {
+		synchronized (SVGLOADER) {
+			return SVGLOADER.load(url);
 		}
-		return svgloader;
 	}
 
 	private static Icon createArrowIcon() {
@@ -112,17 +115,10 @@ public class IconResource {
 
 	private static JSVGIcon getSvgIcon(String id, int size) {
 		URL url = IconResource.class.getResource(ICON_SVG_PATH + id);
-//		String content = new String(toByteArray(url.openStream()), StandardCharsets.UTF_8);
-//		String fixedContent = content.replace("currentColor", CLR);
-		SVGDocument document = getSVGLoader().load(url);
-
-		if (document == null) {
-			return null; // 加载失败
+		if (url == null) {
+			return null;
 		}
-
-		// 2. 将其转换为 Swing Icon
-		// 注意：JSVG 会根据你指定的 width/height 自动处理坐标偏移
-		return new JSVGIcon(document, size, size);
+		return new JSVGIcon(url, () -> loadSvgDocument(url), size, size);
 	}
 
 	private static Image getImage(String id) {
@@ -147,7 +143,7 @@ public class IconResource {
 
 //		String content = new String(toByteArray(url.openStream()), StandardCharsets.UTF_8);
 //		String fixedContent = content.replace("currentColor", CLR);
-		SVGDocument document = getSVGLoader().load(url);
+		SVGDocument document = loadSvgDocument(url);
 
 		if (document == null) {
 			return null; // 加载失败

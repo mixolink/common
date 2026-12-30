@@ -1,14 +1,23 @@
 package com.amituofo.common.resource;
 
-import com.github.weisj.jsvg.SVGDocument;
-import com.github.weisj.jsvg.attributes.ViewBox; // 确保导入这个类
-import javax.swing.*;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.net.URL;
+import java.util.function.Supplier;
+
+import javax.swing.Icon;
+import javax.swing.ImageIcon;
+
+import com.github.weisj.jsvg.SVGDocument;
+import com.github.weisj.jsvg.attributes.ViewBox;
 
 public class JSVGIcon implements Icon {
-	private final SVGDocument document;
+	private volatile SVGDocument document;
+	private Supplier<SVGDocument> documentSupplier;
 	private final int width;
 	private final int height;
 	private URL url;
@@ -26,8 +35,31 @@ public class JSVGIcon implements Icon {
 		this.height = height;
 	}
 
+	public JSVGIcon(URL url, Supplier<SVGDocument> documentSupplier, int width, int height) {
+		this.url = url;
+		this.documentSupplier = documentSupplier;
+		this.width = width;
+		this.height = height;
+	}
+
 	public URL getUrl() {
 		return url;
+	}
+
+	private SVGDocument resolveDocument() {
+		SVGDocument doc = document;
+		if (doc != null || documentSupplier == null) {
+			return doc;
+		}
+		synchronized (this) {
+			doc = document;
+			if (doc == null && documentSupplier != null) {
+				doc = documentSupplier.get();
+				document = doc;
+				documentSupplier = null;
+			}
+			return doc;
+		}
 	}
 
 	public ImageIcon getImage() {
@@ -40,6 +72,10 @@ public class JSVGIcon implements Icon {
 
 	@Override
 	public void paintIcon(Component c, Graphics g, int x, int y) {
+		SVGDocument doc = resolveDocument();
+		if (doc == null) {
+			return;
+		}
 		Graphics2D g2d = (Graphics2D) g.create();
 
 		// 1. 开启抗锯齿，确保 4K 屏渲染质量
@@ -51,7 +87,7 @@ public class JSVGIcon implements Icon {
 		g2d.translate(x, y);
 
 		// 4. 调用你定义的那个 render 方法
-		document.render(c, g2d, new ViewBox(0, 0, width, height));
+		doc.render(c, g2d, new ViewBox(0, 0, width, height));
 
 		g2d.dispose();
 	}

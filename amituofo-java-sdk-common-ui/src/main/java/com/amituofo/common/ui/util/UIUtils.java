@@ -1271,6 +1271,10 @@ public class UIUtils {
 		final int[] userBottomHeight = { initialBottomHeight };
 		final long[] isAdjustingByCode = { 0 }; // 关键：标记是否是程序在调整
 
+		if (initialBottomHeight > 0) {
+			splitPane.setDividerLocation(initialBottomHeight);
+		}
+
 		// 监听 divider 变化（仅响应用户拖动）
 		splitPane.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, evt -> {
 			if ((System.currentTimeMillis() - isAdjustingByCode[0]) < 800) {
@@ -1308,10 +1312,6 @@ public class UIUtils {
 				}
 			}
 		});
-
-		if (initialBottomHeight > 0) {
-			splitPane.setDividerLocation(initialBottomHeight);
-		}
 	}
 
 	/**
