@@ -48,9 +48,9 @@ public class JEUnavailablePanel extends JPanel {
 		float[] dash = { 8f, 8f };
 		g2d.setColor(COLOR_DASH);
 		g2d.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 0, dash, 0));
-		// 留出一定的边距
-		int margin = 20;
-		g2d.drawRoundRect(margin, margin, width - margin * 2, height - margin * 2, 12, 12);
+		// 留出适当的边距
+		int margin = 4;
+		g2d.drawRoundRect(margin, margin, Math.max(0, width - margin * 2 - 1), Math.max(0, height - margin * 2 - 1), 10, 10);
 
 		// 2. 绘制中心的文件图标剪影
 		int iconW = 44;
