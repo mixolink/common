@@ -1269,31 +1269,29 @@ public class UIUtils {
 	}
 
 	public static void enableFixedBottomHeight(JSplitPane splitPane, int initialBottomHeight, Callback<Integer> buttomHeightChangedListener) {
-		final int[] userBottomHeight = { initialBottomHeight };
-		final long[] isAdjustingByCode = { 0 }; // 关键：标记是否是程序在调整
+		final int[] userBottomHeight = { Math.max(0, initialBottomHeight) };
+		final boolean[] isAdjustingByCode = { false };
+		final int[] lastHeight = { -1 };
 
-		if (initialBottomHeight > 0) {
-			splitPane.setDividerLocation(initialBottomHeight);
-		}
+		splitPane.setResizeWeight(1.0);
 
-		// 监听 divider 变化（仅响应用户拖动）
+		// 监听 divider 变化（仅响应用户拖动及一键展开/收起）
 		splitPane.addPropertyChangeListener(JSplitPane.DIVIDER_LOCATION_PROPERTY, evt -> {
-			if ((System.currentTimeMillis() - isAdjustingByCode[0]) < 800) {
-				return; // 忽略程序触发的变更
+			int total = splitPane.getHeight();
+			if (isAdjustingByCode[0] || total != lastHeight[0]) {
+				return; // 忽略程序触发或容器尺寸变化期间 Swing 内部 layout 引发的变更
 			}
 
-			int total = splitPane.getHeight();
 			int loc = splitPane.getDividerLocation();
 			int dividerSize = splitPane.getDividerSize();
-			if (total > 0 && loc >= 0) {
-				int bottom = total - loc - dividerSize;
-				if (bottom > 0) {
-//					System.out.println("bottom "+bottom);
-					userBottomHeight[0] = bottom; // 只记录用户手动调整的值
+			int insets = splitPane.getInsets().top + splitPane.getInsets().bottom;
+			int maxLoc = total - insets - dividerSize;
+			if (maxLoc > 0 && loc >= 0) {
+				int bottom = Math.max(0, maxLoc - loc);
+				userBottomHeight[0] = bottom;
 
-					if (buttomHeightChangedListener != null) {
-						buttomHeightChangedListener.callback(bottom);
-					}
+				if (buttomHeightChangedListener != null) {
+					buttomHeightChangedListener.callback(bottom);
 				}
 			}
 		});
@@ -1304,12 +1302,29 @@ public class UIUtils {
 			public void componentResized(ComponentEvent e) {
 				int total = splitPane.getHeight();
 				int dividerSize = splitPane.getDividerSize();
-				int desiredLoc = total - userBottomHeight[0] - dividerSize;
+				int insets = splitPane.getInsets().top + splitPane.getInsets().bottom;
+				int maxLoc = total - insets - dividerSize;
+				if (maxLoc <= 0) {
+					return;
+				}
 
-				if (desiredLoc >= 0 && total > 0) {
-					// 关键：设置前打开标志，设置后关闭
-					isAdjustingByCode[0] = System.currentTimeMillis();
-					splitPane.setDividerLocation(desiredLoc);
+				lastHeight[0] = total;
+				int desiredLoc = Math.max(0, maxLoc - userBottomHeight[0]);
+				if (desiredLoc != splitPane.getDividerLocation()) {
+					int prevLastLoc = splitPane.getLastDividerLocation();
+					isAdjustingByCode[0] = true;
+					try {
+						splitPane.setDividerLocation(desiredLoc);
+						if (userBottomHeight[0] == 0) {
+							if (prevLastLoc > 0 && prevLastLoc < desiredLoc) {
+								splitPane.setLastDividerLocation(prevLastLoc);
+							} else {
+								splitPane.setLastDividerLocation(Math.max(0, desiredLoc - 300));
+							}
+						}
+					} finally {
+						isAdjustingByCode[0] = false;
+					}
 				}
 			}
 		});
