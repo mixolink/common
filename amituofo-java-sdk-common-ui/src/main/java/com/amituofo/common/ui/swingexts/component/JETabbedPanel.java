@@ -114,12 +114,12 @@ public class JETabbedPanel extends JTabbedPane implements LazyInitializeAction {
 			return;
 		}
 
-		if (activedPanel != null && activedPanel.isActived()) {
+		if (activedPanel != null && activedPanel.isActivated()) {
 			activedPanel.deactiving();
 		}
 
 		CardAction tab = (CardAction) c;
-		if (!tab.isActived()) {
+		if (!tab.isActivated()) {
 			tab.activing();
 		}
 

@@ -113,7 +113,7 @@ public abstract class JECardScrollPanel extends JEScrollPane implements CardActi
 	protected abstract void _Activing_();
 
 	@Override
-	public boolean isActived() {
+	public boolean isActivated() {
 		return actived.get();
 	}
 }

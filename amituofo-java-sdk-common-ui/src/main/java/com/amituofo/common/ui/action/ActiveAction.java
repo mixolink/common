@@ -5,7 +5,7 @@ public interface ActiveAction {
 
 	void activing();
 	
-	boolean isActived();
+	boolean isActivated();
 
 	void forceDeactiving();
 

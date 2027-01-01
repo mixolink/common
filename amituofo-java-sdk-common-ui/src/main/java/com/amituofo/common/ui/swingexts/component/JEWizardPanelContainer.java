@@ -69,7 +69,7 @@ public class JEWizardPanelContainer extends SimpleDialogContentPanel {
 	private JPanel panel_2;
 	private JPanel panelWizardStepWithAll;
 	private JPanel panel_7;
-//	private JPanel panelWizardStepWithActived;
+//	private JPanel panelWizardStepWithActivated;
 	private int totalWizardStepCount;
 	private Color currentwizardStepActiveBackground, currentwizardStepActiveForeground, currentwizardStepInactiveBackground, currentwizardStepInactiveForeground;
 
@@ -182,10 +182,10 @@ public class JEWizardPanelContainer extends SimpleDialogContentPanel {
 //		panel_7.setLayout(new GridLayout(0, 2, 0, 0));
 
 //		panelWizardStepWithAll = new JPanel();
-//		panelWizardStepWithActived = new JPanel();
+//		panelWizardStepWithActivated = new JPanel();
 //		panel_7.setLayout(new CardLayout(0, 0));
 //		panel_7.add(panelWizardStepWithAll, "panelWizardStepWithAll");
-//		panel_7.add(panelWizardStepWithActived, "panelWizardStepWithActived");
+//		panel_7.add(panelWizardStepWithActivated, "panelWizardStepWithActivated");
 
 //		JLabel lblNewLabel_2 = new JLabel("New label");
 //		lblNewLabel_2.setBorder(new MatteBorder(0, 1, 0, 1, (Color) UIManager.getColor("Button.shadow")));

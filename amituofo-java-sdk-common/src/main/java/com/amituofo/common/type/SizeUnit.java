@@ -23,13 +23,13 @@ public enum SizeUnit {
 		return (long) (toBytes() * quota);
 	}
 
-	public float toUnitSize(long byteSize) {
+	public float toUnitSize(Long byteSize) {
 		float a = ((float) (byteSize / ((double) this.bytes)));
 		return (float) (Math.round(a * 100)) / 100;
 	}
 
-	public static String toReadable(long byteSize, boolean withOrginalSize) {
-		if (byteSize <= 0) {
+	public static String toReadable(Long byteSize, boolean withOrginalSize) {
+		if (byteSize == null || byteSize <= 0) {
 			return "0 Byte";
 		}
 

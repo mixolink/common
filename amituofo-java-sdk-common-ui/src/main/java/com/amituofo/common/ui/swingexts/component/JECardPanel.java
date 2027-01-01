@@ -11,7 +11,7 @@ import com.amituofo.common.ui.listener.ActiveListener;
 import com.amituofo.common.ui.util.UIUtils;
 
 public abstract class JECardPanel extends JEPanel implements CardAction {
-	private AtomicBoolean actived = new AtomicBoolean(false);
+	private AtomicBoolean activated = new AtomicBoolean(false);
 	private List<ActiveListener> activeListeners = null;
 
 	public JECardPanel() {
@@ -37,7 +37,7 @@ public abstract class JECardPanel extends JEPanel implements CardAction {
 
 	@Override
 	public synchronized void destroy() {
-		synchronized (actived) {
+		synchronized (activated) {
 			activeListeners = null;
 			super.destroy();
 		}
@@ -55,15 +55,15 @@ public abstract class JECardPanel extends JEPanel implements CardAction {
 
 	@Override
 	public void deactiving() {
-		synchronized (actived) {
+		synchronized (activated) {
 			if (isDestroyed()) {
 				return;
 			}
 
-			if (actived.get() == false) {
+			if (activated.get() == false) {
 				return;
 			}
-			actived.set(false);
+			activated.set(false);
 			_Deactiving_();
 
 			if (activeListeners != null) {
@@ -82,15 +82,15 @@ public abstract class JECardPanel extends JEPanel implements CardAction {
 
 	@Override
 	public void activing() {
-		synchronized (actived) {
+		synchronized (activated) {
 			if (isDestroyed()) {
 				return;
 			}
 
-			if (actived.get()) {
+			if (activated.get()) {
 				return;
 			}
-			actived.set(true);
+			activated.set(true);
 			_Activing_();
 
 			if (activeListeners != null) {
@@ -108,8 +108,8 @@ public abstract class JECardPanel extends JEPanel implements CardAction {
 	protected abstract void _Activing_();
 
 	@Override
-	public boolean isActived() {
-		return actived.get();
+	public boolean isActivated() {
+		return activated.get();
 	}
 
 }
